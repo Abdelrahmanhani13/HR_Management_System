@@ -41,7 +41,14 @@ class NotFoundFailure extends Failure {
 class ConflictFailure extends Failure {
   const ConflictFailure([
     super.message = 'تتعارض البيانات مع سجل موجود بالفعل.',
+    this.field,
   ]);
+
+  /// Column the conflict belongs to, when known (`phone`, `national_id`...).
+  final String? field;
+
+  @override
+  List<Object?> get props => [message, field];
 }
 
 class NetworkFailure extends Failure {

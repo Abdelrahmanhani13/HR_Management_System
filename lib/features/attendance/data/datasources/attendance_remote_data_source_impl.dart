@@ -39,7 +39,7 @@ class AttendanceRemoteDataSourceImpl implements AttendanceRemoteDataSource {
     return runSupabase(() async {
       final rows = await _client
           .from('employees')
-          .select('id, full_name')
+          .select('id, full_name, is_active, contract_date, check_in_time')
           .order('full_name');
       return rows.map(EmployeeOptionModel.fromJson).toList();
     });

@@ -81,47 +81,69 @@ class AppShell extends StatelessWidget {
         isError: true,
       ),
       child: Scaffold(
-        body: size == ScreenSize.compact
-            ? child
-            : Row(
-                children: [
-                  NavigationRail(
-                    selectedIndex: index,
-                    extended: size == ScreenSize.expanded,
-                    backgroundColor: scheme.surface,
-                    onDestinationSelected: (i) => _select(context, i),
-                    leading: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.md,
-                      ),
-                      child: _Brand(extended: size == ScreenSize.expanded),
-                    ),
-                    trailing: Expanded(
-                      child: Align(
-                        alignment: Alignment.bottomCenter,
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                          child: IconButton(
-                            tooltip: 'تسجيل الخروج',
-                            onPressed: () => confirmAndSignOut(context),
-                            icon: const Icon(Icons.logout),
+        // SafeArea keeps content clear of the status bar / notch / rounded
+        // corners. On phones the bottom bar handles the bottom inset itself.
+        body: SafeArea(
+          bottom: size != ScreenSize.compact,
+          child: size == ScreenSize.compact
+              ? child
+              : Row(
+                  children: [
+                    // The rail scrolls when the window is short (phone in
+                    // landscape, small browser windows) instead of overflowing.
+                    LayoutBuilder(
+                      builder: (context, constraints) => SingleChildScrollView(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight,
+                          ),
+                          child: IntrinsicHeight(
+                            child: NavigationRail(
+                              selectedIndex: index,
+                              extended: size == ScreenSize.expanded,
+                              backgroundColor: scheme.surface,
+                              onDestinationSelected: (i) => _select(context, i),
+                              leading: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: AppSpacing.md,
+                                ),
+                                child: _Brand(
+                                  extended: size == ScreenSize.expanded,
+                                ),
+                              ),
+                              trailing: Expanded(
+                                child: Align(
+                                  alignment: Alignment.bottomCenter,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(
+                                      bottom: AppSpacing.md,
+                                    ),
+                                    child: IconButton(
+                                      tooltip: 'تسجيل الخروج',
+                                      onPressed: () => confirmAndSignOut(context),
+                                      icon: const Icon(Icons.logout),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              destinations: [
+                                for (final d in _destinations)
+                                  NavigationRailDestination(
+                                    icon: Icon(d.icon),
+                                    selectedIcon: Icon(d.selectedIcon),
+                                    label: Text(d.label),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                    destinations: [
-                      for (final d in _destinations)
-                        NavigationRailDestination(
-                          icon: Icon(d.icon),
-                          selectedIcon: Icon(d.selectedIcon),
-                          label: Text(d.label),
-                        ),
-                    ],
-                  ),
-                  const VerticalDivider(width: 1),
-                  Expanded(child: child),
-                ],
-              ),
+                    const VerticalDivider(width: 1),
+                    Expanded(child: child),
+                  ],
+                ),
+        ),
         bottomNavigationBar: size == ScreenSize.compact
             ? NavigationBar(
                 selectedIndex: index,

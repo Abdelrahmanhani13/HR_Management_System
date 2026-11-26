@@ -56,12 +56,23 @@ extension AttendanceDraftJson on AttendanceDraft {
 }
 
 class EmployeeOptionModel extends EmployeeOption {
-  const EmployeeOptionModel({required super.id, required super.name});
+  const EmployeeOptionModel({
+    required super.id,
+    required super.name,
+    super.isActive,
+    super.contractDate,
+    super.scheduledCheckIn,
+  });
 
   factory EmployeeOptionModel.fromJson(Map<String, dynamic> json) {
+    final contract = json['contract_date'] as String?;
+    final checkIn = json['check_in_time'] as String?;
     return EmployeeOptionModel(
       id: json['id'] as String,
       name: json['full_name'] as String,
+      isActive: json['is_active'] as bool? ?? true,
+      contractDate: contract == null ? null : AppFormat.parseSqlDate(contract),
+      scheduledCheckIn: checkIn == null ? null : ClockTime.parse(checkIn),
     );
   }
 }

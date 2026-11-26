@@ -1,12 +1,26 @@
 import 'package:equatable/equatable.dart';
+import 'package:hr_management/core/utils/clock_time.dart';
 
-/// Minimal employee info for the attendance employee filter.
+/// Employee info used by the attendance filter and to work out absences.
 class EmployeeOption extends Equatable {
-  const EmployeeOption({required this.id, required this.name});
+  const EmployeeOption({
+    required this.id,
+    required this.name,
+    this.isActive = true,
+    this.contractDate,
+    this.scheduledCheckIn,
+  });
 
   final String id;
   final String name;
+  final bool isActive;
+
+  /// `employees.contract_date`: no absence is counted before it.
+  final DateTime? contractDate;
+
+  /// `employees.check_in_time`.
+  final ClockTime? scheduledCheckIn;
 
   @override
-  List<Object?> get props => [id, name];
+  List<Object?> get props => [id, name, isActive, contractDate, scheduledCheckIn];
 }

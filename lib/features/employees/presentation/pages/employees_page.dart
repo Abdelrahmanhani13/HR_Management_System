@@ -12,7 +12,7 @@ import 'package:hr_management/core/widgets/page_header.dart';
 import 'package:hr_management/core/widgets/state_views.dart';
 import 'package:hr_management/features/employees/presentation/cubit/employees_cubit.dart';
 import 'package:hr_management/features/employees/presentation/widgets/employee_filters.dart';
-import 'package:hr_management/features/employees/presentation/widgets/employee_list_tile.dart';
+import 'package:hr_management/features/employees/presentation/widgets/employees_table.dart';
 
 class EmployeesPage extends StatelessWidget {
   const EmployeesPage({super.key});
@@ -132,17 +132,13 @@ class _EmployeesBody extends StatelessWidget {
         Expanded(
           child: RefreshIndicator(
             onRefresh: () => cubit.load(silent: true),
-            child: ListView.separated(
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-              itemCount: state.employees.length,
-              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
-              itemBuilder: (context, index) {
-                final employee = state.employees[index];
-                return EmployeeListTile(
-                  employee: employee,
-                  onTap: () => onOpen(employee.id),
-                );
-              },
+              child: EmployeesTable(
+                employees: state.employees,
+                onOpen: (employee) => onOpen(employee.id),
+              ),
             ),
           ),
         ),

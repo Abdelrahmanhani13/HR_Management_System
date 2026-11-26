@@ -36,7 +36,11 @@ class NotFoundAppException extends AppException {
 
 /// Unique / check-constraint violations (e.g. duplicate phone or national id).
 class ConflictAppException extends AppException {
-  const ConflictAppException(super.message);
+  const ConflictAppException(super.message, {this.field});
+
+  /// Column the problem belongs to (e.g. `phone`), so the form can show the
+  /// message under that text field instead of in a dialog.
+  final String? field;
 }
 
 class NetworkAppException extends AppException {

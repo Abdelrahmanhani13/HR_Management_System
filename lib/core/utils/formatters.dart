@@ -35,6 +35,17 @@ class AppFormat {
 
   static String number(num value) => _number.format(value);
 
+  /// Lateness, easy to read: up to 60 minutes -> `25 د`; more than that ->
+  /// hours and minutes, e.g. `1 س 25 د` (or `2 س` when there are no minutes).
+  static String lateDuration(int minutes) {
+    if (minutes <= 60) return '${number(minutes)} د';
+    final hours = minutes ~/ 60;
+    final rest = minutes % 60;
+    return rest == 0
+        ? '${number(hours)} س'
+        : '${number(hours)} س ${number(rest)} د';
+  }
+
   static String duration(Duration value) =>
       '${number(value.inHours)} س '
       '${number(value.inMinutes.remainder(60))} د';

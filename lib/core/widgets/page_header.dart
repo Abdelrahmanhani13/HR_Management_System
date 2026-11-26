@@ -48,7 +48,10 @@ class PageHeader extends StatelessWidget {
 
     final content = LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < 600) {
+        // Icon-only actions fit beside the title, so only text buttons drop
+        // below it on narrow screens.
+        final inlineActions = actions.every((a) => a is IconButton);
+        if (constraints.maxWidth < 600 && !inlineActions) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

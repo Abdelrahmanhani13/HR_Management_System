@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -48,7 +49,29 @@ class _HrAppState extends State<HrApp> {
         theme: AppTheme.light(),
         themeMode: ThemeMode.light,
         routerConfig: _router,
+        scrollBehavior: const _AppScrollBehavior(),
+        // Large system font sizes are respected up to a point, so layouts on
+        // small phones do not break.
+        builder: (context, child) => MediaQuery.withClampedTextScaling(
+          minScaleFactor: 0.9,
+          maxScaleFactor: 1.3,
+          child: child ?? const SizedBox.shrink(),
+        ),
       ),
     );
   }
+}
+
+/// Lets mouse and trackpad drag-scroll (web / desktop) like touch does, so
+/// horizontally scrolling content stays reachable without a touchscreen.
+class _AppScrollBehavior extends MaterialScrollBehavior {
+  const _AppScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+    PointerDeviceKind.stylus,
+  };
 }

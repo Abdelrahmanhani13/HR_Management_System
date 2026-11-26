@@ -19,25 +19,60 @@ class EmployeeValidators {
   static String? phone(String? value) {
     final missing = Validators.required(value, 'رقم الهاتف');
     if (missing != null) return missing;
-    if (!EmployeeRules.phonePattern.hasMatch(value!.trim())) {
-      return 'أدخل 11 رقمًا على الأقل';
+
+    final normalized = EmployeeRules.normalizePhone(value!);
+    if (!EmployeeRules.phonePattern.hasMatch(normalized)) {
+      return 'أدخل رقم موبايل مصري صحيح (مثال: 01012345678)';
     }
     return null;
   }
 
-  static String? nationalId(String? value) {
+  /// [dateOfBirth] and [isMale] are optional: when provided, they are
+  /// compared against the data embedded in the national ID.
+  static String? nationalId(
+    String? value, {
+    DateTime? dateOfBirth,
+    bool? isMale,
+  }) {
     final missing = Validators.required(value, 'الرقم القومي');
     if (missing != null) return missing;
-    if (!EmployeeRules.nationalIdPattern.hasMatch(value!.trim())) {
-      return 'أدخل 14 رقمًا على الأقل';
+
+    final nid = EmployeeRules.normalizeNationalId(value!);
+
+    if (!EmployeeRules.nationalIdPattern.hasMatch(nid)) {
+      return 'الرقم القومي يجب أن يكون 14 رقمًا ويبدأ بـ 2 أو 3';
     }
+
+    final birth = EmployeeRules.birthDateFromNationalId(nid);
+    if (birth == null) return 'تاريخ الميلاد داخل الرقم القومي غير صحيح';
+    if (birth.isAfter(DateTime.now())) {
+      return 'تاريخ الميلاد داخل الرقم القومي في المستقبل';
+    }
+
+    if (!EmployeeRules.isValidGovernorate(nid)) {
+      return 'كود المحافظة داخل الرقم القومي غير صحيح';
+    }
+
+    if (dateOfBirth != null &&
+        (dateOfBirth.year != birth.year ||
+            dateOfBirth.month != birth.month ||
+            dateOfBirth.day != birth.day)) {
+      return 'الرقم القومي لا يطابق تاريخ الميلاد';
+    }
+
+    if (isMale != null && EmployeeRules.isMaleFromNationalId(nid) != isMale) {
+      return 'الرقم القومي لا يطابق النوع';
+    }
+
     return null;
   }
 
   static String? salary(String? value) {
     final missing = Validators.required(value, 'الراتب');
     if (missing != null) return missing;
-    final parsed = double.tryParse(value!.trim().replaceAll(',', ''));
+    final parsed = double.tryParse(
+      EmployeeRules.normalizeDigits(value!).trim().replaceAll(',', ''),
+    );
     if (parsed == null) return 'أدخل رقمًا صحيحًا';
     if (parsed <= EmployeeRules.minExclusiveSalary) {
       return 'يجب أن يكون الراتب أكبر من صفر';
@@ -45,8 +80,13 @@ class EmployeeValidators {
     return null;
   }
 
-  static String? dateOfBirth(DateTime? value) =>
-      value == null ? 'تاريخ الميلاد مطلوب' : null;
+  static String? dateOfBirth(DateTime? value) {
+    if (value == null) return 'تاريخ الميلاد مطلوب';
+    if (value.isAfter(DateTime.now())) {
+      return 'تاريخ الميلاد لا يمكن أن يكون في المستقبل';
+    }
+    return null;
+  }
 
   static String? contractDate(DateTime? value) {
     if (value == null) return 'تاريخ العقد مطلوب';
@@ -66,6 +106,7 @@ class EmployeeValidators {
       value == null ? 'اختر القسم' : null;
 
   /// Parses a validated salary string.
-  static double parseSalary(String value) =>
-      double.parse(value.trim().replaceAll(',', ''));
+  static double parseSalary(String value) => double.parse(
+        EmployeeRules.normalizeDigits(value).trim().replaceAll(',', ''),
+      );
 }

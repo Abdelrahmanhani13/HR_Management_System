@@ -10,8 +10,10 @@ import 'package:hr_management/core/widgets/page_header.dart';
 import 'package:hr_management/core/widgets/state_views.dart';
 import 'package:hr_management/features/attendance/presentation/cubit/attendance_list_cubit.dart';
 import 'package:hr_management/features/attendance/domain/entities/attendance_record.dart';
+import 'package:hr_management/features/attendance/domain/entities/attendance_row.dart';
 import 'package:hr_management/features/attendance/presentation/widgets/attendance_filters.dart';
-import 'package:hr_management/features/attendance/presentation/widgets/attendance_record_tile.dart';
+import 'package:hr_management/core/widgets/status_chip.dart';
+import 'package:hr_management/features/attendance/presentation/widgets/attendance_table.dart';
 import 'package:hr_management/features/attendance/presentation/widgets/attendance_entry_dialog.dart';
 
 /// Needs an [AttendanceListCubit] above it.
@@ -109,7 +111,7 @@ class _RecordsSliver extends StatelessWidget {
             child: ErrorView(failure: failure, onRetry: cubit.load),
           );
         }
-        if (state.records.isEmpty) {
+        if (state.rows.isEmpty) {
           if (state.status == ViewStatus.initial ||
               state.status == ViewStatus.loading) {
             return const SliverToBoxAdapter(child: LoadingView());
@@ -127,30 +129,49 @@ class _RecordsSliver extends StatelessWidget {
           );
         }
 
-        final records = state.records;
+        final rows = state.rows;
+        final recordsById = {for (final r in state.records) r.id: r};
         return SliverMainAxisGroup(
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: Text(
-                  '${AppFormat.number(records.length)} سجل',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    StatusChip(
+                      label: 'حاضر ${AppFormat.number(state.presentCount)}',
+                      tone: StatusTone.success,
+                    ),
+                    StatusChip(
+                      label: 'متأخر ${AppFormat.number(state.lateCount)}',
+                      tone: StatusTone.warning,
+                    ),
+                    StatusChip(
+                      label: 'غائب ${AppFormat.number(state.absentCount)}',
+                      tone: StatusTone.danger,
+                    ),
+                    if (state.absenceHidden)
+                      Text(
+                        'الغياب يُحسب لفترة حتى '
+                        '${AppRulesText.maxDays} يومًا فقط',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
-            SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) => Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: AttendanceRecordTile(
-                    record: records[index],
-                    onEdit: () => _openEntry(context, record: records[index]),
-                  ),
-                ),
-                childCount: records.length,
+            SliverToBoxAdapter(
+              child: AttendanceTable(
+                rows: rows,
+                onEdit: (row) {
+                  final record = recordsById[row.record?.id];
+                  if (record != null) _openEntry(context, record: record);
+                },
               ),
             ),
           ],
@@ -158,4 +179,11 @@ class _RecordsSliver extends StatelessWidget {
       },
     );
   }
+}
+
+class AppRulesText {
+  AppRulesText._();
+
+  static final String maxDays =
+      AppFormat.number(AttendanceRules.maxAbsenceRangeDays);
 }

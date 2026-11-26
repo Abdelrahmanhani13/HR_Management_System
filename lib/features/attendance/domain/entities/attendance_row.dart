@@ -1,0 +1,136 @@
+import 'package:equatable/equatable.dart';
+import 'package:hr_management/core/utils/clock_time.dart';
+import 'package:hr_management/core/utils/formatters.dart';
+import 'package:hr_management/features/attendance/domain/entities/attendance_query.dart';
+import 'package:hr_management/features/attendance/domain/entities/attendance_record.dart';
+import 'package:hr_management/features/attendance/domain/entities/employee_option.dart';
+
+enum AttendanceDayStatus { onTime, late, absent }
+
+class AttendanceRules {
+  AttendanceRules._();
+
+  /// Days off. No absence is generated for these days.
+  /// Adjust to your company's weekend.
+  static const Set<int> weekendDays = {DateTime.friday, DateTime.saturday};
+
+  /// Absence is only computed for ranges up to this many days.
+  static const int maxAbsenceRangeDays = 62;
+}
+
+/// One line of the attendance table: either a real record or a derived
+/// absence (active employee with no record on a working day).
+class AttendanceRow extends Equatable {
+  const AttendanceRow({
+    required this.employeeId,
+    required this.employeeName,
+    required this.date,
+    this.record,
+  });
+
+  final String employeeId;
+  final String employeeName;
+  final DateTime date;
+
+  /// `null` means the employee was absent.
+  final AttendanceRecord? record;
+
+  bool get isAbsent => record == null;
+
+  AttendanceDayStatus get status {
+    final r = record;
+    if (r == null) return AttendanceDayStatus.absent;
+    return r.arrivalStatus == ArrivalStatus.late
+        ? AttendanceDayStatus.late
+        : AttendanceDayStatus.onTime;
+  }
+
+  /// Minutes after the scheduled shift start, when late.
+  int? get lateMinutes {
+    final r = record;
+    final scheduled = r?.scheduledCheckIn;
+    if (r == null || scheduled == null) return null;
+    final diff = r.checkIn.asDuration - scheduled.asDuration;
+    return diff.inMinutes > 0 ? diff.inMinutes : null;
+  }
+
+  @override
+  List<Object?> get props => [employeeId, employeeName, date, record];
+}
+
+class AttendanceRows {
+  AttendanceRows._();
+
+  static List<DateTime> _days(AttendanceQuery query) {
+    final days = <DateTime>[];
+    for (var d = dateOnly(query.from);
+        !d.isAfter(dateOnly(query.to));
+        d = DateTime(d.year, d.month, d.day + 1)) {
+      days.add(d);
+    }
+    return days;
+  }
+
+  static bool canComputeAbsence(AttendanceQuery query) =>
+      _days(query).length <= AttendanceRules.maxAbsenceRangeDays;
+
+  /// Merges real records with derived absences, newest day first.
+  static List<AttendanceRow> build({
+    required List<AttendanceRecord> records,
+    required List<EmployeeOption> employees,
+    required AttendanceQuery query,
+    required DateTime now,
+  }) {
+    final today = dateOnly(now);
+    final nowClock = ClockTime.fromDateTime(now);
+    final withAbsence = canComputeAbsence(query);
+
+    final byDay = <DateTime, List<AttendanceRecord>>{};
+    for (final r in records) {
+      byDay.putIfAbsent(dateOnly(r.date), () => []).add(r);
+    }
+
+    final rows = <AttendanceRow>[];
+    for (final day in _days(query).reversed) {
+      final dayRecords = byDay[day] ?? const <AttendanceRecord>[];
+      for (final r in dayRecords) {
+        rows.add(
+          AttendanceRow(
+            employeeId: r.employeeId,
+            employeeName: r.employeeName ?? 'موظف غير معروف',
+            date: day,
+            record: r,
+          ),
+        );
+      }
+
+      if (!withAbsence ||
+          day.isAfter(today) ||
+          AttendanceRules.weekendDays.contains(day.weekday)) {
+        continue;
+      }
+
+      final present = dayRecords.map((r) => r.employeeId).toSet();
+      final absent = employees.where((e) {
+        if (!e.isActive || present.contains(e.id)) return false;
+        if (query.employeeId != null && query.employeeId != e.id) return false;
+        final contract = e.contractDate;
+        if (contract != null && dateOnly(contract).isAfter(day)) return false;
+        // Today: not absent until the shift start has passed.
+        final start = e.scheduledCheckIn;
+        if (day == today && start != null && !nowClock.isAfter(start)) {
+          return false;
+        }
+        return true;
+      }).toList()
+        ..sort((a, b) => a.name.compareTo(b.name));
+
+      for (final e in absent) {
+        rows.add(
+          AttendanceRow(employeeId: e.id, employeeName: e.name, date: day),
+        );
+      }
+    }
+    return rows;
+  }
+}

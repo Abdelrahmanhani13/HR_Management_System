@@ -21,6 +21,26 @@ class EmployeeRemoteDataSourceImpl implements EmployeeRemoteDataSource {
     'national_id': 'الرقم القومي مسجل لموظف آخر.',
   };
 
+  /// CHECK constraint name -> the field that shows the message.
+  static const Map<String, FieldMessage> _checkFields = {
+    'employees_phone_eg_chk': (
+      field: 'phone',
+      message: 'أدخل رقم موبايل مصري صحيح (مثال: 01012345678)',
+    ),
+    'employees_national_id_format_chk': (
+      field: 'national_id',
+      message: 'الرقم القومي غير صحيح',
+    ),
+    'employees_national_id_dob_chk': (
+      field: 'national_id',
+      message: 'الرقم القومي لا يطابق تاريخ الميلاد',
+    ),
+    'employees_national_id_gender_chk': (
+      field: 'national_id',
+      message: 'الرقم القومي لا يطابق النوع',
+    ),
+  };
+
   /// Removes characters that have a meaning inside a PostgREST `or(...)`
   /// filter, so user input can never change the structure of the filter.
   static String _sanitize(String raw) =>
@@ -89,6 +109,7 @@ class EmployeeRemoteDataSourceImpl implements EmployeeRemoteDataSource {
         return EmployeeModel.fromJson(row);
       },
       uniqueFields: _uniqueFields,
+      checkFields: _checkFields,
     );
   }
 
@@ -106,6 +127,7 @@ class EmployeeRemoteDataSourceImpl implements EmployeeRemoteDataSource {
         return EmployeeModel.fromJson(row);
       },
       uniqueFields: _uniqueFields,
+      checkFields: _checkFields,
       singleRowMessage: 'الموظف غير موجود أو ليس لديك صلاحية تعديله.',
     );
   }

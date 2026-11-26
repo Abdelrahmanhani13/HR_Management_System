@@ -21,7 +21,7 @@ class ContentFrame extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.fromLTRB(
             horizontal,
-            AppSpacing.lg,
+            Responsive.isCompact(context) ? AppSpacing.md : AppSpacing.lg,
             horizontal,
             0,
           ),

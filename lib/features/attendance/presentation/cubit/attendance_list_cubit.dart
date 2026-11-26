@@ -9,6 +9,7 @@ import 'package:hr_management/core/utils/view_status.dart';
 import 'package:hr_management/features/attendance/domain/entities/attendance_draft.dart';
 import 'package:hr_management/features/attendance/domain/entities/attendance_query.dart';
 import 'package:hr_management/features/attendance/domain/entities/attendance_record.dart';
+import 'package:hr_management/features/attendance/domain/entities/attendance_row.dart';
 import 'package:hr_management/features/attendance/domain/entities/employee_option.dart';
 import 'package:hr_management/features/attendance/domain/usecases/attendance_usecases.dart';
 import 'package:fpdart/fpdart.dart';
@@ -18,6 +19,7 @@ class AttendanceListState extends Equatable {
     required this.query,
     this.status = ViewStatus.initial,
     this.records = const [],
+    this.rows = const [],
     this.employees = const [],
     this.failure,
   });
@@ -25,6 +27,9 @@ class AttendanceListState extends Equatable {
   final AttendanceQuery query;
   final ViewStatus status;
   final List<AttendanceRecord> records;
+
+  /// Records plus derived absences, as shown in the table.
+  final List<AttendanceRow> rows;
   final List<EmployeeOption> employees;
   final Failure? failure;
 
@@ -32,6 +37,7 @@ class AttendanceListState extends Equatable {
     AttendanceQuery? query,
     ViewStatus? status,
     List<AttendanceRecord>? records,
+    List<AttendanceRow>? rows,
     List<EmployeeOption>? employees,
     Failure? failure,
     bool clearFailure = false,
@@ -40,13 +46,23 @@ class AttendanceListState extends Equatable {
       query: query ?? this.query,
       status: status ?? this.status,
       records: records ?? this.records,
+      rows: rows ?? this.rows,
       employees: employees ?? this.employees,
       failure: clearFailure ? null : (failure ?? this.failure),
     );
   }
 
+  int get presentCount => rows.where((r) => !r.isAbsent).length;
+  int get lateCount =>
+      rows.where((r) => r.status == AttendanceDayStatus.late).length;
+  int get absentCount => rows.where((r) => r.isAbsent).length;
+
+  /// True when the range is too long to derive absences.
+  bool get absenceHidden => !AttendanceRows.canComputeAbsence(query);
+
   @override
-  List<Object?> get props => [query, status, records, employees, failure];
+  List<Object?> get props =>
+      [query, status, records, rows, employees, failure];
 }
 
 class AttendanceListCubit extends Cubit<AttendanceListState> {
@@ -98,6 +114,7 @@ class AttendanceListCubit extends Cubit<AttendanceListState> {
         state.copyWith(
           status: ViewStatus.success,
           records: records,
+          rows: _buildRows(records, state.employees),
           clearFailure: true,
         ),
       ),
@@ -160,12 +177,27 @@ class AttendanceListCubit extends Cubit<AttendanceListState> {
     return result;
   }
 
+  List<AttendanceRow> _buildRows(
+    List<AttendanceRecord> records,
+    List<EmployeeOption> employees,
+  ) => AttendanceRows.build(
+    records: records,
+    employees: employees,
+    query: state.query,
+    now: _now(),
+  );
+
   Future<void> _loadEmployeeOptions() async {
     final result = await _getEmployeeOptions(const NoParams());
     if (isClosed) return;
     // A failure here only hides the employee filter options.
     result.fold((_) {}, (employees) {
-      emit(state.copyWith(employees: employees));
+      emit(
+        state.copyWith(
+          employees: employees,
+          rows: _buildRows(state.records, employees),
+        ),
+      );
     });
   }
 }

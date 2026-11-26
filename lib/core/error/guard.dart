@@ -27,7 +27,7 @@ Failure failureFromException(AppException e) {
     return NotFoundFailure(e.message);
   }
   if (e is ConflictAppException) {
-    return ConflictFailure(e.message);
+    return ConflictFailure(e.message, e.field);
   }
   if (e is NetworkAppException) {
     return NetworkFailure(e.message);

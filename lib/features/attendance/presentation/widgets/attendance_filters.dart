@@ -164,7 +164,10 @@ class AttendanceFilters extends StatelessWidget {
                 const SizedBox(height: AppSpacing.sm + 4),
                 employee,
                 if (reset != null)
-                  Align(alignment: Alignment.centerLeft, child: reset),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: reset,
+                  ),
               ],
             );
           },

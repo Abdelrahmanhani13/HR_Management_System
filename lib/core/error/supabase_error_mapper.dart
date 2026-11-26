@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:hr_management/core/error/exceptions.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// A message tied to one form field.
+typedef FieldMessage = ({String field, String message});
+
 /// Runs a Supabase call and converts every failure into an [AppException]
 /// (the repositories then turn those into `Failure`s through `guardCall`).
 ///
@@ -12,6 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 Future<T> runSupabase<T>(
   Future<T> Function() action, {
   Map<String, String> uniqueFields = const {},
+  Map<String, FieldMessage> checkFields = const {},
   String singleRowMessage = 'السجل غير موجود أو ليس لديك صلاحية عليه.',
 }) async {
   try {
@@ -22,6 +26,7 @@ Future<T> runSupabase<T>(
     throw mapPostgrestException(
       e,
       uniqueFields: uniqueFields,
+      checkFields: checkFields,
       singleRowMessage: singleRowMessage,
     );
   } on AuthException {
@@ -34,6 +39,7 @@ Future<T> runSupabase<T>(
 AppException mapPostgrestException(
   PostgrestException e, {
   Map<String, String> uniqueFields = const {},
+  Map<String, FieldMessage> checkFields = const {},
   String singleRowMessage = 'السجل غير موجود أو ليس لديك صلاحية عليه.',
 }) {
   final code = e.code ?? '';
@@ -55,7 +61,7 @@ AppException mapPostgrestException(
     case '23505':
       for (final entry in uniqueFields.entries) {
         if (text.contains(entry.key.toLowerCase())) {
-          return ConflictAppException(entry.value);
+          return ConflictAppException(entry.value, field: entry.key);
         }
       }
       return const ConflictAppException('هذه البيانات موجودة بالفعل.');
@@ -70,6 +76,14 @@ AppException mapPostgrestException(
       );
     // check_violation
     case '23514':
+      for (final entry in checkFields.entries) {
+        if (text.contains(entry.key.toLowerCase())) {
+          return ConflictAppException(
+            entry.value.message,
+            field: entry.value.field,
+          );
+        }
+      }
       return const ConflictAppException('قيمة غير صالحة. راجع البيانات المدخلة.');
     // not_null_violation
     case '23502':

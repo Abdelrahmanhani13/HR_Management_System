@@ -38,4 +38,8 @@ class AppColors {
   static const Color infoBg = Color(0xFFE6F1FA);
   static const Color neutral = Color(0xFF525F73);
   static const Color neutralBg = Color(0xFFEDF1F6);
+
+  // Activity dot (employee active / inactive).
+  static const Color activeDot = Color(0xFF22A559);
+  static const Color inactiveDot = Color(0xFFD93025);
 }

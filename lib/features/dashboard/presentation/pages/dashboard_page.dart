@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hr_management/core/router/app_routes.dart';
 import 'package:hr_management/core/theme/app_spacing.dart';
 import 'package:hr_management/core/utils/formatters.dart';
+import 'package:hr_management/core/utils/responsive.dart';
 import 'package:hr_management/core/utils/view_status.dart';
 import 'package:hr_management/core/theme/app_colors.dart';
 import 'package:hr_management/core/widgets/adaptive_grid.dart';
@@ -29,6 +30,7 @@ class DashboardPage extends StatelessWidget {
       (c) => c.state.profile?.displayName,
     );
     return ContentFrame(
+      maxWidth: 1180,
       child: RefreshIndicator(
         onRefresh: () => context.read<DashboardCubit>().load(silent: true),
         child: ListView(
@@ -39,7 +41,7 @@ class DashboardPage extends StatelessWidget {
                   ? AppFormat.dateLong(DateTime.now())
                   : '${AppFormat.dateLong(DateTime.now())} · $name',
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.md),
             BlocBuilder<DashboardCubit, DashboardState>(
               builder: (context, state) {
                 final summary = state.summary;
@@ -56,9 +58,9 @@ class DashboardPage extends StatelessWidget {
                 return _SummaryBody(summary: summary);
               },
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.md),
             const _QuickActions(),
-            const SizedBox(height: AppSpacing.xl),
+            const SizedBox(height: AppSpacing.md),
           ],
         ),
       ),
@@ -81,7 +83,7 @@ class _WelcomeHero extends StatelessWidget {
       dark: true,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
-        vertical: AppSpacing.xl,
+        vertical: AppSpacing.md,
       ),
       child: SizedBox(
         width: double.infinity,
@@ -90,7 +92,7 @@ class _WelcomeHero extends StatelessWidget {
           children: [
             Text(
               'مرحبًا بك في بيونيرز',
-              style: textTheme.headlineMedium?.copyWith(
+              style: textTheme.headlineSmall?.copyWith(
                 color: Colors.white,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.5,
@@ -122,6 +124,8 @@ class _SummaryBody extends StatelessWidget {
       children: [
         const SectionTitle('الموظفون'),
         AdaptiveGrid(
+          minItemWidth: Responsive.isCompact(context) ? 136 : 190,
+          spacing: Responsive.isCompact(context) ? 12 : 16,
           children: [
             StatCard(
               label: 'إجمالي الموظفين',
@@ -142,9 +146,11 @@ class _SummaryBody extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.sm),
         const SectionTitle('الحضور اليوم'),
         AdaptiveGrid(
+          minItemWidth: Responsive.isCompact(context) ? 136 : 190,
+          spacing: Responsive.isCompact(context) ? 12 : 16,
           children: [
             StatCard(
               label: 'سجّلوا الحضور',
@@ -177,7 +183,7 @@ class _SummaryBody extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.sm + 4),
         _AttendanceBar(summary: summary),
       ],
     );
@@ -203,7 +209,7 @@ class _AttendanceBar extends StatelessWidget {
     return BrandPanel(
       image: AppAssets.sectionDiagonalBars,
       radius: AppRadius.md,
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.sm + 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

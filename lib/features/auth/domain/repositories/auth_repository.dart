@@ -15,6 +15,7 @@ abstract class AuthRepository {
     required String password,
   });
 
+  //? unit like void -> return nothing
   Future<Either<Failure, Unit>> signOut();
 
   Future<Either<Failure, Unit>> sendPasswordResetEmail(String email);

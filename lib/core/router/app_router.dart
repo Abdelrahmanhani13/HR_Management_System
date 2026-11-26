@@ -28,8 +28,8 @@ import 'package:hr_management/features/profile/presentation/pages/profile_page.d
 import 'package:hr_management/features/payroll/presentation/cubit/payroll_report_cubit.dart';
 import 'package:hr_management/features/payroll/presentation/pages/payroll_page.dart';
 
-/// Where a user in [status] visiting [location] must be sent, or `null` to
-/// stay. Pure function so the rules can be unit tested.
+//? it tells the router where to go based on the session state and the current location
+//* Resolves the redirect for the current session state and location.
 String? resolveRedirect({
   required SessionStatus status,
   required String location,
@@ -54,6 +54,8 @@ String? resolveRedirect({
       return authOnly ? AppRoutes.dashboard : null;
   }
 }
+//? any change in the session state this function will referesh the navigation automatically
+//? and check if the user is allowed to go to the current location or not
 
 GoRouter createRouter(SessionCubit session) {
   return GoRouter(

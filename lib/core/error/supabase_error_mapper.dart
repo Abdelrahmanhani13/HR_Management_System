@@ -44,12 +44,15 @@ AppException mapPostgrestException(
 }) {
   final code = e.code ?? '';
   final text = '${e.message} ${e.details ?? ''}'.toLowerCase();
+  //* prints the error in debug mode only, so we can see what the server really said
   _logSupabaseError(e);
 
   switch (code) {
     // insufficient_privilege: also raised for "violates row-level security".
     case '42501':
-      return const PermissionAppException('ليس لديك صلاحية لتنفيذ هذا الإجراء.');
+      return const PermissionAppException(
+        'ليس لديك صلاحية لتنفيذ هذا الإجراء.',
+      );
     // JWT expired / invalid.
     case 'PGRST301':
     case 'PGRST303':
@@ -61,6 +64,7 @@ AppException mapPostgrestException(
     case '23505':
       for (final entry in uniqueFields.entries) {
         if (text.contains(entry.key.toLowerCase())) {
+          //* displays the message for the specific field that caused the unique violation
           return ConflictAppException(entry.value, field: entry.key);
         }
       }
@@ -74,7 +78,7 @@ AppException mapPostgrestException(
       return const ServerAppException(
         'تعذر إرسال البيانات بالصيغة الصحيحة. أبلغ فريق التطوير.',
       );
-    // check_violation
+    //* occurs if we violate a check constraint of database (e.g. governorate code, national ID date, etc.)
     case '23514':
       for (final entry in checkFields.entries) {
         if (text.contains(entry.key.toLowerCase())) {
@@ -84,7 +88,9 @@ AppException mapPostgrestException(
           );
         }
       }
-      return const ConflictAppException('قيمة غير صالحة. راجع البيانات المدخلة.');
+      return const ConflictAppException(
+        'قيمة غير صالحة. راجع البيانات المدخلة.',
+      );
     // not_null_violation
     case '23502':
       return const ConflictAppException('يوجد حقل مطلوب لم يتم إدخاله.');

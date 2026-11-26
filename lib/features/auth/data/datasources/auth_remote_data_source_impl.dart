@@ -14,6 +14,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   //* Handles Supabase authentication and session management.
   GoTrueClient get _auth => _client.auth;
 
+  //? take supabase session and convert it to our own model
   AuthSessionModel? _fromSession(Session? session) {
     final user = session?.user;
     if (user == null) return null;

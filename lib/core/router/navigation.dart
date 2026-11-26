@@ -12,3 +12,5 @@ extension SafeNavigation on BuildContext {
     }
   }
 }
+
+//? we put fallback route manually when we use navigation

@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+//? Dealing with Domain Layer
+
 /// Domain-level error returned on the left side of `Either<Failure, T>`.
 /// [message] is always safe to show to the user.
 abstract class Failure extends Equatable {
@@ -33,9 +35,7 @@ class PermissionFailure extends Failure {
 }
 
 class NotFoundFailure extends Failure {
-  const NotFoundFailure([
-    super.message = 'لم يتم العثور على السجل المطلوب.',
-  ]);
+  const NotFoundFailure([super.message = 'لم يتم العثور على السجل المطلوب.']);
 }
 
 class ConflictFailure extends Failure {

@@ -1,7 +1,8 @@
-/// Exceptions thrown by remote data sources.
-///
-/// Repositories catch these (see `guardCall`) and convert them to `Failure`s,
-/// so presentation code never sees an exception.
+//? Dealing with Data Layer
+
+//* we can use appexception as a type of exception
+//* example: throw AppException('Something went wrong'); and on AppException {}
+
 class AppException implements Exception {
   const AppException(this.message);
 
@@ -9,11 +10,11 @@ class AppException implements Exception {
 
   @override
   String toString() => '$runtimeType: $message';
+
+  //* runtime is different types of exceptions
+  //* message is the message that we pass when we throw the exception
 }
 
-/// Thrown by every data-source method whose Supabase integration has not been
-/// written yet. It is NOT a fake success: the UI shows an honest
-/// "not connected yet" state.
 class NotImplementedAppException extends AppException {
   const NotImplementedAppException(this.operation)
     : super('Not implemented yet: $operation');
@@ -26,6 +27,7 @@ class AuthAppException extends AppException {
   const AuthAppException(super.message);
 }
 
+//* user has not specific permission or problem in rls policy
 class PermissionAppException extends AppException {
   const PermissionAppException(super.message);
 }

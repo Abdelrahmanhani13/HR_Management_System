@@ -48,11 +48,13 @@ class DashboardRemoteDataSourceImpl implements DashboardRemoteDataSource {
         if (row['check_out'] != null) checkedOut++;
 
         final employee = row['employees'];
-        final scheduled =
-            employee is Map<String, dynamic> ? employee['check_in_time'] : null;
+        final scheduled = employee is Map<String, dynamic>
+            ? employee['check_in_time']
+            : null;
         if (scheduled is String &&
-            ClockTime.parse(row['check_in'] as String)
-                .isAfter(ClockTime.parse(scheduled))) {
+            ClockTime.parse(
+              row['check_in'] as String,
+            ).isAfter(ClockTime.parse(scheduled))) {
           late++;
         }
       }
@@ -67,6 +69,7 @@ class DashboardRemoteDataSourceImpl implements DashboardRemoteDataSource {
     });
   }
 
+  //? Remote Procedure Call.
   Future<bool> _has(String code) async {
     final res = await _client.rpc(
       'has_permission',

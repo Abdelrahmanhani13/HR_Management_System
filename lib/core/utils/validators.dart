@@ -23,7 +23,6 @@ class Validators {
     return null;
   }
 
-  /// TODO(supabase): align with the password policy configured in Supabase Auth.
   static String? newPassword(String? value) {
     final missing = required(value, 'كلمة المرور');
     if (missing != null) return missing;

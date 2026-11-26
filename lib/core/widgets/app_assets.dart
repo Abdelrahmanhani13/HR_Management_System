@@ -6,7 +6,6 @@
 class AppAssets {
   AppAssets._();
 
-  static const String _il = 'assets/processed/illustrations';
   static const String _bg = 'assets/processed/backgrounds';
   static const String _logo = 'assets/processed/logo';
 
@@ -16,17 +15,23 @@ class AppAssets {
   static const double emblemAspect = 648 / 640;
 
   static const String heroDarkWaves = '$_bg/hero_dark_waves.png'; // 728 x 488
-  static const String headerLightArcs = '$_bg/header_light_arcs.png'; // 724 x 500
+  static const String headerLightArcs =
+      '$_bg/header_light_arcs.png'; // 724 x 500
   static const String sectionDotsArc = '$_bg/section_dots_arc.png'; // 664 x 488
   static const String sectionDiagonalBars =
       '$_bg/section_diagonal_bars.png'; // 652 x 488
-  static const String loginBrandScene = '$_bg/login_brand_scene.png'; // 1107 x 771
+  static const String loginBrandScene =
+      '$_bg/login_brand_scene.png'; // 1107 x 771
   static const double loginBrandSceneAspect = 1107 / 771;
 }
 
 /// Illustrations that already carry their own embedded message.
 enum AppIllustration {
-  emptyEmployees('assets/processed/illustrations/empty_employees.png', 903, 648),
+  emptyEmployees(
+    'assets/processed/illustrations/empty_employees.png',
+    903,
+    648,
+  ),
   emptyAttendance(
     'assets/processed/illustrations/empty_attendance.png',
     1002,

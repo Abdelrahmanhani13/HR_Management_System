@@ -25,7 +25,7 @@ class DashboardPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Shows the user's name (never the email). Until the profile has loaded,
-    // or when it has no name, only the date is shown.
+    // or when it has no name, a generic greeting is shown.
     final name = context.select<ProfileCubit, String?>(
       (c) => c.state.profile?.displayName,
     );
@@ -36,11 +36,11 @@ class DashboardPage extends StatelessWidget {
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            _WelcomeHero(
-              subtitle: name == null
-                  ? AppFormat.dateLong(DateTime.now())
-                  : '${AppFormat.dateLong(DateTime.now())} · $name',
-            ),
+            _WelcomeHero(name: name),
+            const SizedBox(height: AppSpacing.md),
+            // Quick actions come first so they are reachable without
+            // scrolling past the statistics.
+            const _QuickActions(),
             const SizedBox(height: AppSpacing.md),
             BlocBuilder<DashboardCubit, DashboardState>(
               builder: (context, state) {
@@ -59,8 +59,6 @@ class DashboardPage extends StatelessWidget {
               },
             ),
             const SizedBox(height: AppSpacing.md),
-            const _QuickActions(),
-            const SizedBox(height: AppSpacing.md),
           ],
         ),
       ),
@@ -71,41 +69,36 @@ class DashboardPage extends StatelessWidget {
 /// Welcome banner on the dark brand artwork. White text sits on the navy
 /// side of the gradient so it stays readable.
 class _WelcomeHero extends StatelessWidget {
-  const _WelcomeHero({required this.subtitle});
+  const _WelcomeHero({this.name});
 
-  final String subtitle;
+  /// The user's display name; `null` or blank shows a generic greeting.
+  final String? name;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final trimmed = name?.trim();
+    final greeting = trimmed == null || trimmed.isEmpty
+        ? 'مرحبًا بك 👋'
+        : 'مرحبًا بك، $trimmed 👋';
     return BrandPanel(
       image: AppAssets.heroDarkWaves,
       dark: true,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
+        vertical: AppSpacing.lg,
       ),
       child: SizedBox(
         width: double.infinity,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'مرحبًا بك في بيونيرز',
-              style: textTheme.headlineSmall?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.5,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              subtitle,
-              style: textTheme.bodyMedium?.copyWith(
-                color: Colors.white.withValues(alpha: 0.86),
-              ),
-            ),
-          ],
+        child: Text(
+          greeting,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.headlineSmall?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+          ),
         ),
       ),
     );
@@ -122,36 +115,17 @@ class _SummaryBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionTitle('الموظفون'),
+        const SectionTitle('نظرة على اليوم'),
         AdaptiveGrid(
           minItemWidth: Responsive.isCompact(context) ? 136 : 190,
           spacing: Responsive.isCompact(context) ? 12 : 16,
           children: [
             StatCard(
-              label: 'إجمالي الموظفين',
-              value: AppFormat.number(summary.totalEmployees),
+              label: 'الموظفون النشطون',
+              value: AppFormat.number(summary.activeEmployees),
               icon: Icons.groups_outlined,
               tone: StatusTone.info,
             ),
-            StatCard(
-              label: 'نشط',
-              value: AppFormat.number(summary.activeEmployees),
-              icon: Icons.verified_user_outlined,
-              tone: StatusTone.success,
-            ),
-            StatCard(
-              label: 'غير نشط',
-              value: AppFormat.number(summary.inactiveEmployees),
-              icon: Icons.person_off_outlined,
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        const SectionTitle('الحضور اليوم'),
-        AdaptiveGrid(
-          minItemWidth: Responsive.isCompact(context) ? 136 : 190,
-          spacing: Responsive.isCompact(context) ? 12 : 16,
-          children: [
             StatCard(
               label: 'سجّلوا الحضور',
               value: AppFormat.number(summary.checkedInToday),
@@ -163,17 +137,6 @@ class _SummaryBody extends StatelessWidget {
               value: AppFormat.number(summary.lateToday),
               icon: Icons.alarm,
               tone: StatusTone.warning,
-            ),
-            StatCard(
-              label: 'على رأس العمل',
-              value: AppFormat.number(summary.currentlyWorking),
-              icon: Icons.work_outline,
-              tone: StatusTone.info,
-            ),
-            StatCard(
-              label: 'سجّلوا الانصراف',
-              value: AppFormat.number(summary.checkedOutToday),
-              icon: Icons.logout,
             ),
             StatCard(
               label: 'لم يسجّلوا الحضور',
@@ -287,16 +250,6 @@ class _QuickActions extends StatelessWidget {
               onPressed: () => context.go(AppRoutes.attendance),
               icon: const Icon(Icons.fingerprint, size: 18),
               label: const Text('إدارة الحضور'),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => context.go(AppRoutes.employees),
-              icon: const Icon(Icons.groups_outlined, size: 18),
-              label: const Text('عرض الموظفين'),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => context.go(AppRoutes.profile),
-              icon: const Icon(Icons.account_circle_outlined, size: 18),
-              label: const Text('ملفي الشخصي'),
             ),
           ],
         ),

@@ -26,16 +26,29 @@ class AttendanceRow extends Equatable {
     required this.employeeName,
     required this.date,
     this.record,
+    this.scheduledCheckIn,
+    this.isPending = false,
   });
 
   final String employeeId;
   final String employeeName;
   final DateTime date;
 
-  /// `null` means the employee was absent.
+  /// `null` means there is no check-in yet (absent, or [isPending]).
   final AttendanceRecord? record;
 
-  bool get isAbsent => record == null;
+  /// The employee's scheduled shift start; the default value when registering
+  /// attendance from this row.
+  final ClockTime? scheduledCheckIn;
+
+  /// Today, shift not started yet: no record, but not absent either. The row
+  /// still lets the admin register an early arrival.
+  final bool isPending;
+
+  bool get isAbsent => record == null && !isPending;
+
+  /// Attendance can be registered from this row (there is no record yet).
+  bool get canRegister => record == null;
 
   AttendanceDayStatus get status {
     final r = record;
@@ -55,7 +68,8 @@ class AttendanceRow extends Equatable {
   }
 
   @override
-  List<Object?> get props => [employeeId, employeeName, date, record];
+  List<Object?> get props =>
+      [employeeId, employeeName, date, record, scheduledCheckIn, isPending];
 }
 
 class AttendanceRows {
@@ -116,18 +130,23 @@ class AttendanceRows {
         if (query.employeeId != null && query.employeeId != e.id) return false;
         final contract = e.contractDate;
         if (contract != null && dateOnly(contract).isAfter(day)) return false;
-        // Today: not absent until the shift start has passed.
-        final start = e.scheduledCheckIn;
-        if (day == today && start != null && !nowClock.isAfter(start)) {
-          return false;
-        }
         return true;
       }).toList()
         ..sort((a, b) => a.name.compareTo(b.name));
 
       for (final e in absent) {
+        // Today: not absent until the shift start has passed.
+        final start = e.scheduledCheckIn;
+        final pending =
+            day == today && start != null && !nowClock.isAfter(start);
         rows.add(
-          AttendanceRow(employeeId: e.id, employeeName: e.name, date: day),
+          AttendanceRow(
+            employeeId: e.id,
+            employeeName: e.name,
+            date: day,
+            scheduledCheckIn: start,
+            isPending: pending,
+          ),
         );
       }
     }

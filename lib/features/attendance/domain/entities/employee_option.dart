@@ -9,6 +9,7 @@ class EmployeeOption extends Equatable {
     this.isActive = true,
     this.contractDate,
     this.scheduledCheckIn,
+    this.scheduledCheckOut,
   });
 
   final String id;
@@ -21,6 +22,9 @@ class EmployeeOption extends Equatable {
   /// `employees.check_in_time`.
   final ClockTime? scheduledCheckIn;
 
+  /// `employees.check_out_time`.
+  final ClockTime? scheduledCheckOut;
+
   @override
-  List<Object?> get props => [id, name, isActive, contractDate, scheduledCheckIn];
+  List<Object?> get props => [id, name, isActive, contractDate, scheduledCheckIn, scheduledCheckOut];
 }

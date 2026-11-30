@@ -7,9 +7,12 @@ import 'package:hr_management/core/utils/formatters.dart';
 import 'package:hr_management/core/utils/responsive.dart';
 import 'package:hr_management/core/utils/view_status.dart';
 import 'package:hr_management/core/widgets/app_assets.dart';
+import 'package:hr_management/core/widgets/app_feedback_dialog.dart';
+import 'package:hr_management/core/widgets/feedback.dart';
 import 'package:hr_management/core/widgets/content_frame.dart';
 import 'package:hr_management/core/widgets/page_header.dart';
 import 'package:hr_management/core/widgets/state_views.dart';
+import 'package:hr_management/features/employees/domain/entities/employee.dart';
 import 'package:hr_management/features/employees/presentation/cubit/employees_cubit.dart';
 import 'package:hr_management/features/employees/presentation/widgets/employee_filters.dart';
 import 'package:hr_management/features/employees/presentation/widgets/employees_table.dart';
@@ -24,6 +27,35 @@ class EmployeesPage extends StatelessWidget {
     if (!cubit.isClosed) await cubit.load(silent: true);
   }
 
+  Future<void> _openEdit(BuildContext context, String id) async {
+    final cubit = context.read<EmployeesCubit>();
+    // Straight to the edit form, not the details screen.
+    await context.push<bool>(AppRoutes.employeeEdit(id));
+    if (!cubit.isClosed) await cubit.load(silent: true);
+  }
+
+  Future<void> _toggleActive(
+    BuildContext context,
+    Employee employee, {
+    required bool isActive,
+  }) async {
+    final cubit = context.read<EmployeesCubit>();
+    // Deactivating asks first (same as the details screen); activating does not.
+    if (!isActive) {
+      final confirmed = await showConfirmDialog(
+        context,
+        title: 'إيقاف الموظف؟',
+        message:
+            'سيتم تغيير حالة ${employee.fullName} إلى غير نشط. '
+            'يمكنك إعادة تفعيله لاحقًا.',
+        confirmLabel: 'إيقاف',
+        destructive: true,
+      );
+      if (!confirmed) return;
+    }
+    await cubit.setEmployeeActive(employee, isActive: isActive);
+  }
+
   Future<void> _openCreate(BuildContext context) async {
     final cubit = context.read<EmployeesCubit>();
     final created = await context.push<bool>(AppRoutes.employeeNew);
@@ -33,7 +65,13 @@ class EmployeesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final compact = Responsive.isCompact(context);
-    return ContentFrame(
+    return BlocListener<EmployeesCubit, EmployeesState>(
+      listenWhen: (p, c) => p.actionEpoch != c.actionEpoch,
+      listener: (context, state) => AppFeedback.error(
+        context,
+        failure: state.actionFailure,
+      ),
+      child: ContentFrame(
       child: Column(
         children: [
           BlocBuilder<EmployeesCubit, EmployeesState>(
@@ -73,11 +111,15 @@ class EmployeesPage extends StatelessWidget {
               builder: (context, state) => _EmployeesBody(
                 state: state,
                 onOpen: (id) => _openDetails(context, id),
+                onEdit: (id) => _openEdit(context, id),
+                onToggleActive: (employee, isActive) =>
+                    _toggleActive(context, employee, isActive: isActive),
                 onAdd: () => _openCreate(context),
               ),
             ),
           ),
         ],
+      ),
       ),
     );
   }
@@ -87,11 +129,15 @@ class _EmployeesBody extends StatelessWidget {
   const _EmployeesBody({
     required this.state,
     required this.onOpen,
+    required this.onEdit,
+    required this.onToggleActive,
     required this.onAdd,
   });
 
   final EmployeesState state;
   final ValueChanged<String> onOpen;
+  final ValueChanged<String> onEdit;
+  final void Function(Employee employee, bool isActive) onToggleActive;
   final VoidCallback onAdd;
 
   @override
@@ -137,7 +183,10 @@ class _EmployeesBody extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: AppSpacing.lg),
               child: EmployeesTable(
                 employees: state.employees,
+                updatingIds: state.updatingIds,
                 onOpen: (employee) => onOpen(employee.id),
+                onEdit: (employee) => onEdit(employee.id),
+                onToggleActive: onToggleActive,
               ),
             ),
           ),

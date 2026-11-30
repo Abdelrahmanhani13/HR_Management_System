@@ -3,6 +3,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:hr_management/core/error/failures.dart';
 import 'package:hr_management/core/usecase/usecase.dart';
 import 'package:hr_management/features/attendance/domain/entities/attendance_draft.dart';
+import 'package:hr_management/features/attendance/domain/entities/attendance_import.dart';
 import 'package:hr_management/features/attendance/domain/entities/attendance_query.dart';
 import 'package:hr_management/features/attendance/domain/entities/attendance_record.dart';
 import 'package:hr_management/features/attendance/domain/entities/employee_option.dart';
@@ -61,4 +62,16 @@ class UpdateAttendanceParams extends Equatable {
 
   @override
   List<Object?> get props => [id, draft];
+}
+
+class ImportAttendance
+    implements UseCase<AttendanceImportResult, List<AttendanceImportRow>> {
+  const ImportAttendance(this._repository);
+
+  final AttendanceRepository _repository;
+
+  @override
+  Future<Either<Failure, AttendanceImportResult>> call(
+    List<AttendanceImportRow> params,
+  ) => _repository.importAttendance(params);
 }

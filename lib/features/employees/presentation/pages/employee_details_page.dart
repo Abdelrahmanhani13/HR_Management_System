@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 import 'package:hr_management/core/router/app_routes.dart';
 import 'package:hr_management/core/router/navigation.dart';
 import 'package:hr_management/core/theme/app_spacing.dart';
@@ -9,9 +8,6 @@ import 'package:hr_management/core/utils/view_status.dart';
 import 'package:hr_management/core/widgets/app_card.dart';
 import 'package:hr_management/core/widgets/avatar_initials.dart';
 import 'package:hr_management/core/widgets/content_frame.dart';
-import 'package:hr_management/core/widgets/app_assets.dart';
-import 'package:hr_management/core/widgets/app_feedback_dialog.dart';
-import 'package:hr_management/core/widgets/feedback.dart';
 import 'package:hr_management/core/widgets/info_row.dart';
 import 'package:hr_management/core/widgets/page_header.dart';
 import 'package:hr_management/core/widgets/state_views.dart';
@@ -24,49 +20,9 @@ class EmployeeDetailsPage extends StatelessWidget {
 
   final String employeeId;
 
-  Future<void> _edit(BuildContext context) async {
-    final cubit = context.read<EmployeeDetailsCubit>();
-    final changed = await context.push<bool>(
-      AppRoutes.employeeEdit(employeeId),
-    );
-    if (changed == true && !cubit.isClosed) {
-      await cubit.load(employeeId, silent: true);
-    }
-  }
-
-  Future<void> _deactivate(BuildContext context, Employee employee) async {
-    final cubit = context.read<EmployeeDetailsCubit>();
-    final confirmed = await showConfirmDialog(
-      context,
-      title: 'إيقاف الموظف؟',
-      message:
-          'سيتم تغيير حالة ${employee.fullName} إلى غير نشط. '
-          'يمكنك إعادة تفعيله لاحقًا.',
-      confirmLabel: 'إيقاف',
-      destructive: true,
-    );
-    if (confirmed) await cubit.setActive(isActive: false);
-  }
-
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<EmployeeDetailsCubit, EmployeeDetailsState>(
-      listenWhen: (p, c) => p.actionStatus != c.actionStatus,
-      listener: (context, state) {
-        final cubit = context.read<EmployeeDetailsCubit>();
-        if (state.actionStatus == SubmissionStatus.success) {
-          AppFeedback.success(context, illustration: AppIllustration.success);
-        } else if (state.actionStatus == SubmissionStatus.failure) {
-          // On failure the employee is unchanged, so the retry target is the
-          // opposite of the currently stored status.
-          final target = !(state.employee?.isActive ?? true);
-          AppFeedback.error(
-            context,
-            failure: state.actionFailure,
-            onRetry: () => cubit.setActive(isActive: target),
-          );
-        }
-      },
+    return BlocBuilder<EmployeeDetailsCubit, EmployeeDetailsState>(
       builder: (context, state) {
         final employee = state.employee;
         return ContentFrame(
@@ -105,7 +61,6 @@ class EmployeeDetailsPage extends StatelessWidget {
     }
     if (employee == null) return const LoadingView();
 
-    final busy = state.actionStatus == SubmissionStatus.submitting;
     return SingleChildScrollView(
       padding: const EdgeInsets.only(bottom: AppSpacing.xl),
       child: Column(
@@ -120,30 +75,6 @@ class EmployeeDetailsPage extends StatelessWidget {
                 label: employee.isActive ? 'نشط' : 'غير نشط',
                 tone: employee.isActive ? StatusTone.success : StatusTone.neutral,
               ),
-              OutlinedButton.icon(
-                onPressed: busy ? null : () => _edit(context),
-                icon: const Icon(Icons.edit_outlined, size: 18),
-                label: const Text('تعديل'),
-              ),
-              if (employee.isActive)
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Theme.of(context).colorScheme.error,
-                  ),
-                  onPressed: busy ? null : () => _deactivate(context, employee),
-                  icon: const Icon(Icons.person_off_outlined, size: 18),
-                  label: const Text('إيقاف'),
-                )
-              else
-                FilledButton.icon(
-                  onPressed: busy
-                      ? null
-                      : () => context
-                          .read<EmployeeDetailsCubit>()
-                          .setActive(isActive: true),
-                  icon: const Icon(Icons.person_outline, size: 18),
-                  label: const Text('إعادة التفعيل'),
-                ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),

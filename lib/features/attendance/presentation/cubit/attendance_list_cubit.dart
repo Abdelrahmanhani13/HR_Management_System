@@ -22,9 +22,15 @@ class AttendanceListState extends Equatable {
     this.rows = const [],
     this.employees = const [],
     this.failure,
+    this.recordsQuery,
   });
 
   final AttendanceQuery query;
+
+  /// The query [records] / [rows] were loaded for. While a newer request is
+  /// running, [query] already points at the new filters but the rows on screen
+  /// still belong to this one.
+  final AttendanceQuery? recordsQuery;
   final ViewStatus status;
   final List<AttendanceRecord> records;
 
@@ -41,6 +47,7 @@ class AttendanceListState extends Equatable {
     List<EmployeeOption>? employees,
     Failure? failure,
     bool clearFailure = false,
+    AttendanceQuery? recordsQuery,
   }) {
     return AttendanceListState(
       query: query ?? this.query,
@@ -49,10 +56,15 @@ class AttendanceListState extends Equatable {
       rows: rows ?? this.rows,
       employees: employees ?? this.employees,
       failure: clearFailure ? null : (failure ?? this.failure),
+      recordsQuery: recordsQuery ?? this.recordsQuery,
     );
   }
 
-  int get presentCount => rows.where((r) => !r.isAbsent).length;
+  /// True while a request is running and the rows shown are from an earlier
+  /// query (or a refresh), i.e. they may be out of date.
+  bool get isLoading => status == ViewStatus.loading;
+
+  int get presentCount => rows.where((r) => r.record != null).length;
   int get lateCount =>
       rows.where((r) => r.status == AttendanceDayStatus.late).length;
   int get absentCount => rows.where((r) => r.isAbsent).length;
@@ -62,7 +74,7 @@ class AttendanceListState extends Equatable {
 
   @override
   List<Object?> get props =>
-      [query, status, records, rows, employees, failure];
+      [query, status, records, rows, employees, failure, recordsQuery];
 }
 
 class AttendanceListCubit extends Cubit<AttendanceListState> {
@@ -101,11 +113,14 @@ class AttendanceListCubit extends Cubit<AttendanceListState> {
 
   Future<void> load({bool silent = false}) async {
     final requestId = ++_requestId;
+    // The query this request is for; filters may change while it runs.
+    final query = state.query;
     if (!silent) {
       emit(state.copyWith(status: ViewStatus.loading, clearFailure: true));
     }
-    final result = await _getRecords(state.query);
-    // Ignore stale responses (the user changed filters meanwhile).
+    final result = await _getRecords(query);
+    // Ignore stale responses (the user changed filters meanwhile): only the
+    // latest request may touch the state, whether it succeeded or failed.
     if (isClosed || requestId != _requestId) return;
     result.fold(
       (failure) =>
@@ -114,7 +129,8 @@ class AttendanceListCubit extends Cubit<AttendanceListState> {
         state.copyWith(
           status: ViewStatus.success,
           records: records,
-          rows: _buildRows(records, state.employees),
+          recordsQuery: query,
+          rows: _buildRows(records, state.employees, query),
           clearFailure: true,
         ),
       ),
@@ -145,6 +161,23 @@ class AttendanceListCubit extends Cubit<AttendanceListState> {
     final target = DateTime(from.year, from.month, from.day + days);
     if (target.isAfter(dateOnly(_now()))) return;
     await setDay(target);
+  }
+
+  /// After an import: makes sure the imported days are visible. Keeps the
+  /// current filters when they already cover them, otherwise shows exactly
+  /// the imported range for all employees.
+  Future<void> showImported(DateTime from, DateTime to) {
+    final q = state.query;
+    final covered = q.employeeId == null &&
+        !dateOnly(from).isBefore(dateOnly(q.from)) &&
+        !dateOnly(to).isAfter(dateOnly(q.to));
+    if (covered) return load(silent: true);
+    emit(
+      state.copyWith(
+        query: AttendanceQuery(from: dateOnly(from), to: dateOnly(to)),
+      ),
+    );
+    return load();
   }
 
   Future<void> setEmployee(String? employeeId) {
@@ -180,10 +213,11 @@ class AttendanceListCubit extends Cubit<AttendanceListState> {
   List<AttendanceRow> _buildRows(
     List<AttendanceRecord> records,
     List<EmployeeOption> employees,
+    AttendanceQuery query,
   ) => AttendanceRows.build(
     records: records,
     employees: employees,
-    query: state.query,
+    query: query,
     now: _now(),
   );
 
@@ -195,7 +229,11 @@ class AttendanceListCubit extends Cubit<AttendanceListState> {
       emit(
         state.copyWith(
           employees: employees,
-          rows: _buildRows(state.records, employees),
+          // Rebuild against the query the records were loaded for, not the
+          // (possibly newer) filters of a request that is still running.
+          rows: state.recordsQuery == null
+              ? state.rows
+              : _buildRows(state.records, employees, state.recordsQuery!),
         ),
       );
     });

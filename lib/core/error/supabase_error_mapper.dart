@@ -99,6 +99,15 @@ AppException mapPostgrestException(
       return const ConflictAppException(
         'لا يمكن تنفيذ العملية لارتباط هذا السجل ببيانات أخرى.',
       );
+    // validate_attendance_day (single insert from the UI as well as import).
+    case 'HR001':
+      return const ConflictAppException(
+        'لا يمكن تسجيل حضور في يوم إجازة أسبوعية.',
+      );
+    case 'HR002':
+      return const ConflictAppException(
+        'لا يمكن تسجيل حضور في يوم إجازة رسمية.',
+      );
     // RAISE EXCEPTION from our own triggers / functions: the text is written
     // for humans (e.g. "Cannot record attendance on an official holiday").
     case 'P0001':

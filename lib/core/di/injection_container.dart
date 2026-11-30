@@ -5,6 +5,7 @@ import 'package:hr_management/features/attendance/data/datasources/attendance_re
 import 'package:hr_management/features/attendance/data/repositories/attendance_repository_impl.dart';
 import 'package:hr_management/features/attendance/domain/repositories/attendance_repository.dart';
 import 'package:hr_management/features/attendance/domain/usecases/attendance_usecases.dart';
+import 'package:hr_management/features/attendance/presentation/cubit/attendance_import_cubit.dart';
 import 'package:hr_management/features/attendance/presentation/cubit/attendance_list_cubit.dart';
 import 'package:hr_management/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:hr_management/features/auth/data/datasources/auth_remote_data_source_impl.dart';
@@ -102,6 +103,7 @@ void configureDependencies() {
       () => EmployeesCubit(
         getEmployees: sl<GetEmployees>(),
         getDepartments: sl<GetDepartments>(),
+        setEmployeeActive: sl<SetEmployeeActive>(),
       ),
     )
     ..registerFactory(
@@ -136,6 +138,10 @@ void configureDependencies() {
     )
     ..registerLazySingleton(
       () => UpdateAttendanceRecord(sl<AttendanceRepository>()),
+    )
+    ..registerLazySingleton(() => ImportAttendance(sl<AttendanceRepository>()))
+    ..registerFactory(
+      () => AttendanceImportCubit(importAttendance: sl<ImportAttendance>()),
     )
     ..registerFactory(
       () => AttendanceListCubit(

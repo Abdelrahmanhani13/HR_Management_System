@@ -29,13 +29,7 @@ class AttendanceStatusChips extends StatelessWidget {
           ArrivalStatus.unknown => const SizedBox.shrink(),
         },
         if (record.isCheckedOut)
-          const StatusChip(label: 'مكتمل', tone: StatusTone.neutral)
-        else
-          const StatusChip(
-            label: 'جارٍ',
-            tone: StatusTone.info,
-            icon: Icons.schedule,
-          ),
+          const StatusChip(label: 'مكتمل', tone: StatusTone.neutral),
         if (record.isEarlyDeparture)
           const StatusChip(label: 'انصراف مبكر', tone: StatusTone.warning),
       ],

@@ -34,6 +34,8 @@ class AttendanceEntryDialog extends StatefulWidget {
 
 class _AttendanceEntryDialogState extends State<AttendanceEntryDialog> {
   final _formKey = GlobalKey<FormState>();
+  final _checkInKey = GlobalKey<FormFieldState<ClockTime>>();
+  final _checkOutKey = GlobalKey<FormFieldState<ClockTime>>();
 
   String? _employeeId;
   DateTime? _date;
@@ -41,6 +43,46 @@ class _AttendanceEntryDialogState extends State<AttendanceEntryDialog> {
   ClockTime? _checkOut;
   late bool _hasCheckOut;
   bool _submitting = false;
+
+  /// True once the user typed/picked a check-in time. From then on, changing
+  /// the employee never overwrites it.
+  bool _checkInEdited = false;
+
+  /// Same for the check-out time.
+  late bool _checkOutEdited;
+
+  bool get _isEditing => widget.record != null;
+
+  EmployeeOption? get _selectedEmployee {
+    for (final e in widget.employees) {
+      if (e.id == _employeeId) return e;
+    }
+    return null;
+  }
+
+  ClockTime? get _scheduledCheckIn => _selectedEmployee?.scheduledCheckIn;
+  ClockTime? get _scheduledCheckOut => _selectedEmployee?.scheduledCheckOut;
+
+  /// Sets the check-out field to [value] (updates the field's own state too).
+  void _setCheckOut(ClockTime? value) {
+    _checkOut = value;
+    _checkOutKey.currentState?.didChange(value);
+  }
+
+  /// Sets the check-in field to [value] (updates the field's own state too).
+  void _setCheckIn(ClockTime? value) {
+    _checkIn = value;
+    _checkInKey.currentState?.didChange(value);
+  }
+
+  /// New record only: uses the employee's scheduled shift start as the
+  /// default, unless the user already chose a time. Existing records keep
+  /// their recorded check-in.
+  void _onEmployeeChanged(String? value) {
+    setState(() => _employeeId = value);
+    if (!_isEditing && !_checkInEdited) _setCheckIn(_scheduledCheckIn);
+    if (_hasCheckOut && !_checkOutEdited) _setCheckOut(_scheduledCheckOut);
+  }
 
   @override
   void initState() {
@@ -50,6 +92,7 @@ class _AttendanceEntryDialogState extends State<AttendanceEntryDialog> {
     _checkIn = widget.record?.checkIn;
     _checkOut = widget.record?.checkOut;
     _hasCheckOut = widget.record?.checkOut != null;
+    _checkOutEdited = widget.record?.checkOut != null;
   }
 
   Future<void> _submit() async {
@@ -125,7 +168,7 @@ class _AttendanceEntryDialogState extends State<AttendanceEntryDialog> {
                           ),
                         ),
                     ],
-                    onChanged: (value) => setState(() => _employeeId = value),
+                    onChanged: _onEmployeeChanged,
                     validator: (value) => value == null ? 'اختر الموظف.' : null,
                   ),
                 const SizedBox(height: AppSpacing.sm),
@@ -140,27 +183,53 @@ class _AttendanceEntryDialogState extends State<AttendanceEntryDialog> {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 AppTimeField(
+                  key: _checkInKey,
                   label: 'وقت الحضور',
                   initialValue: _checkIn,
-                  onChanged: (value) => _checkIn = value,
+                  entryMode: TimePickerEntryMode.input,
+                  onChanged: (value) => setState(() {
+                    _checkIn = value;
+                    _checkInEdited = true;
+                  }),
                   validator: (value) =>
                       value == null ? 'أدخل وقت الحضور.' : null,
                 ),
+                if (!_isEditing && _scheduledCheckIn != null)
+                  _ScheduledHint(
+                    label: 'وقت الدوام المجدول',
+                    scheduled: _scheduledCheckIn!,
+                    differs: _checkIn != _scheduledCheckIn,
+                    onReset: () => setState(() {
+                      _checkInEdited = false;
+                      _setCheckIn(_scheduledCheckIn);
+                    }),
+                  ),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: _hasCheckOut,
-                  title: const Text('تم تسجيل وقت الانصراف'),
+                  title: const Text('تسجيل وقت الانصراف'),
                   controlAffinity: ListTileControlAffinity.leading,
                   onChanged: (value) => setState(() {
                     _hasCheckOut = value ?? false;
-                    if (!_hasCheckOut) _checkOut = null;
+                    if (!_hasCheckOut) {
+                      _checkOut = null;
+                      _checkOutEdited = false;
+                    } else if (_checkOut == null) {
+                      // Default to the employee's scheduled shift end.
+                      _checkOut = _scheduledCheckOut;
+                    }
                   }),
                 ),
                 if (_hasCheckOut)
                   AppTimeField(
+                    key: _checkOutKey,
                     label: 'وقت الانصراف',
                     initialValue: _checkOut,
-                    onChanged: (value) => _checkOut = value,
+                    entryMode: TimePickerEntryMode.input,
+                    onChanged: (value) => setState(() {
+                      _checkOut = value;
+                      _checkOutEdited = true;
+                    }),
                     validator: (value) {
                       if (value == null) return 'أدخل وقت الانصراف.';
                       if (_checkIn != null && !value.isAfter(_checkIn!)) {
@@ -168,6 +237,16 @@ class _AttendanceEntryDialogState extends State<AttendanceEntryDialog> {
                       }
                       return null;
                     },
+                  ),
+                if (_hasCheckOut && _scheduledCheckOut != null)
+                  _ScheduledHint(
+                    label: 'وقت الانصراف المجدول',
+                    scheduled: _scheduledCheckOut!,
+                    differs: _checkOut != _scheduledCheckOut,
+                    onReset: () => setState(() {
+                      _checkOutEdited = false;
+                      _setCheckOut(_scheduledCheckOut);
+                    }),
                   ),
                 const SizedBox(height: AppSpacing.md),
                 Wrap(
@@ -191,7 +270,7 @@ class _AttendanceEntryDialogState extends State<AttendanceEntryDialog> {
                               height: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Text('حفظ'),
+                          : Text(_isEditing ? 'حفظ' : 'تسجيل حضور'),
                     ),
                   ],
                 ),
@@ -199,6 +278,51 @@ class _AttendanceEntryDialogState extends State<AttendanceEntryDialog> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Shows the employee's scheduled start and, when the entered time differs,
+/// a shortcut to go back to it.
+class _ScheduledHint extends StatelessWidget {
+  const _ScheduledHint({
+    required this.label,
+    required this.scheduled,
+    required this.differs,
+    required this.onReset,
+  });
+
+  final String label;
+  final ClockTime scheduled;
+  final bool differs;
+  final VoidCallback onReset;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        children: [
+          Text(
+            '$label: ${AppFormat.time(scheduled)}',
+            style: textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          if (differs)
+            TextButton(
+              onPressed: onReset,
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              child: const Text('استخدام وقت الدوام'),
+            ),
+        ],
       ),
     );
   }

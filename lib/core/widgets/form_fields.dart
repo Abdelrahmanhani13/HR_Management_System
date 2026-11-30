@@ -57,6 +57,7 @@ class AppTimeField extends FormField<ClockTime> {
     super.initialValue,
     super.validator,
     ValueChanged<ClockTime>? onChanged,
+    TimePickerEntryMode entryMode = TimePickerEntryMode.dial,
   }) : super(
           builder: (FormFieldState<ClockTime> state) {
             final context = state.context;
@@ -66,6 +67,7 @@ class AppTimeField extends FormField<ClockTime> {
                 final current = state.value;
                 final picked = await showTimePicker(
                   context: context,
+                  initialEntryMode: entryMode,
                   initialTime: current == null
                       ? TimeOfDay.now()
                       : TimeOfDay(hour: current.hour, minute: current.minute),

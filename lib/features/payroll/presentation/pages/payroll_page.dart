@@ -6,7 +6,9 @@ import 'package:hr_management/core/widgets/app_card.dart';
 import 'package:hr_management/core/widgets/content_frame.dart';
 import 'package:hr_management/core/widgets/page_header.dart';
 import 'package:hr_management/core/widgets/state_views.dart';
+import 'package:hr_management/features/payroll/domain/entities/payroll_report_row.dart';
 import 'package:hr_management/features/payroll/presentation/cubit/payroll_report_cubit.dart';
+import 'package:hr_management/features/payroll/presentation/services/payroll_pdf.dart';
 import 'package:hr_management/features/payroll/presentation/widgets/payroll_table.dart';
 
 class PayrollPage extends StatelessWidget {
@@ -34,10 +36,26 @@ class PayrollPage extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const PageHeader(
+                      PageHeader(
                         title: 'الرواتب',
                         decorated: true,
                         subtitle: 'تقرير الرواتب والخصومات حسب الحضور',
+                        actions: [
+                          OutlinedButton.icon(
+                            onPressed: state.rows.isEmpty || state.status == ViewStatus.loading
+                                ? null
+                                : () => _run(
+                                    context,
+                                    () => PayrollPdf.printReport(
+                                      rows: state.rows,
+                                      period: period,
+                                      fileSuffix: _suffix(state),
+                                    ),
+                                  ),
+                            icon: const Icon(Icons.print_outlined),
+                            label: const Text('طباعة التقرير'),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: AppSpacing.md),
                       AppCard(
@@ -67,11 +85,37 @@ class PayrollPage extends StatelessWidget {
                           ],
                         ),
                       ),
+                      // Shown as soon as the month changes, until the new
+                      // report arrives (old rows may still be on screen).
+                      SizedBox(
+                        height: 4,
+                        child: state.status == ViewStatus.loading
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.pill,
+                                ),
+                                child: const LinearProgressIndicator(
+                                  minHeight: 4,
+                                ),
+                              )
+                            : null,
+                      ),
                       const SizedBox(height: AppSpacing.md),
                     ],
                   ),
                 ),
-                _PayrollRowsSliver(state: state, onRetry: () => cubit.load()),
+                _PayrollRowsSliver(
+                  state: state,
+                  onRetry: () => cubit.load(),
+                  onPrintSlip: (row) => _run(
+                    context,
+                    () => PayrollPdf.printPayslip(
+                      row: row,
+                      period: period,
+                      fileSuffix: '${_suffix(state)}-${row.employeeId}',
+                    ),
+                  ),
+                ),
                 const SliverToBoxAdapter(
                   child: SizedBox(height: AppSpacing.xl),
                 ),
@@ -84,11 +128,34 @@ class PayrollPage extends StatelessWidget {
   }
 }
 
+/// `2026-11`, used in the PDF file names.
+String _suffix(PayrollReportState state) =>
+    '${state.year}-${state.month.toString().padLeft(2, '0')}';
+
+/// Runs a PDF action and reports a failure instead of failing silently.
+Future<void> _run(BuildContext context, Future<void> Function() action) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  try {
+    await action();
+  } catch (_) {
+    messenger?.showSnackBar(
+      const SnackBar(
+        content: Text('تعذر إنشاء ملف PDF. تأكد من الاتصال بالإنترنت وأعد المحاولة.'),
+      ),
+    );
+  }
+}
+
 class _PayrollRowsSliver extends StatelessWidget {
-  const _PayrollRowsSliver({required this.state, required this.onRetry});
+  const _PayrollRowsSliver({
+    required this.state,
+    required this.onRetry,
+    required this.onPrintSlip,
+  });
 
   final PayrollReportState state;
   final VoidCallback onRetry;
+  final ValueChanged<PayrollReportRow> onPrintSlip;
 
   @override
   Widget build(BuildContext context) {
@@ -111,6 +178,18 @@ class _PayrollRowsSliver extends StatelessWidget {
         ),
       );
     }
-    return SliverToBoxAdapter(child: PayrollTable(rows: state.rows));
+    // Old rows stay visible while the new month loads, but dimmed and inert
+    // so they are not mistaken for the requested month.
+    final loading = state.status == ViewStatus.loading;
+    return SliverToBoxAdapter(
+      child: IgnorePointer(
+        ignoring: loading,
+        child: AnimatedOpacity(
+          duration: const Duration(milliseconds: 150),
+          opacity: loading ? 0.45 : 1,
+          child: PayrollTable(rows: state.rows, onPrintSlip: onPrintSlip),
+        ),
+      ),
+    );
   }
 }

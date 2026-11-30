@@ -17,6 +17,9 @@ class EmployeesState extends Equatable {
     this.departments = const [],
     this.query = const EmployeeQuery(),
     this.failure,
+    this.updatingIds = const {},
+    this.actionFailure,
+    this.actionEpoch = 0,
   });
 
   final ViewStatus status;
@@ -25,6 +28,15 @@ class EmployeesState extends Equatable {
   final EmployeeQuery query;
   final Failure? failure;
 
+  /// Employees whose active/inactive status is being changed right now.
+  final Set<String> updatingIds;
+
+  /// Failure of the last status change, plus the employee it belongs to.
+  /// [actionEpoch] increments on every failure so listeners fire even when
+  /// the same failure repeats.
+  final Failure? actionFailure;
+  final int actionEpoch;
+
   EmployeesState copyWith({
     ViewStatus? status,
     List<Employee>? employees,
@@ -32,6 +44,9 @@ class EmployeesState extends Equatable {
     EmployeeQuery? query,
     Failure? failure,
     bool clearFailure = false,
+    Set<String>? updatingIds,
+    Failure? actionFailure,
+    int? actionEpoch,
   }) {
     return EmployeesState(
       status: status ?? this.status,
@@ -39,24 +54,39 @@ class EmployeesState extends Equatable {
       departments: departments ?? this.departments,
       query: query ?? this.query,
       failure: clearFailure ? null : (failure ?? this.failure),
+      updatingIds: updatingIds ?? this.updatingIds,
+      actionFailure: actionFailure ?? this.actionFailure,
+      actionEpoch: actionEpoch ?? this.actionEpoch,
     );
   }
 
   @override
-  List<Object?> get props => [status, employees, departments, query, failure];
+  List<Object?> get props => [
+    status,
+    employees,
+    departments,
+    query,
+    failure,
+    updatingIds,
+    actionFailure,
+    actionEpoch,
+  ];
 }
 
 class EmployeesCubit extends Cubit<EmployeesState> {
   EmployeesCubit({
     required GetEmployees getEmployees,
     required GetDepartments getDepartments,
+    required SetEmployeeActive setEmployeeActive,
     this.searchDebounce = const Duration(milliseconds: 350),
   })  : _getEmployees = getEmployees,
         _getDepartments = getDepartments,
+        _setEmployeeActive = setEmployeeActive,
         super(const EmployeesState());
 
   final GetEmployees _getEmployees;
   final GetDepartments _getDepartments;
+  final SetEmployeeActive _setEmployeeActive;
   final Duration searchDebounce;
 
   Timer? _debounce;
@@ -120,6 +150,51 @@ class EmployeesCubit extends Cubit<EmployeesState> {
     _debounce?.cancel();
     emit(state.copyWith(query: const EmployeeQuery()));
     return load();
+  }
+
+  /// Activates or deactivates [employee] straight from the list, through the
+  /// same use case the details screen uses (RLS / DB guards still apply).
+  ///
+  /// The list is only changed after the backend confirms, so a failure leaves
+  /// the row exactly as it was. Repeated calls for an employee whose request
+  /// is still running are ignored.
+  Future<void> setEmployeeActive(
+    Employee employee, {
+    required bool isActive,
+  }) async {
+    final id = employee.id;
+    if (state.updatingIds.contains(id)) return;
+    emit(state.copyWith(updatingIds: {...state.updatingIds, id}));
+
+    final result = await _setEmployeeActive(
+      SetEmployeeActiveParams(id: id, isActive: isActive),
+    );
+    if (isClosed) return;
+
+    final remaining = {...state.updatingIds}..remove(id);
+    result.fold(
+      (failure) => emit(
+        state.copyWith(
+          updatingIds: remaining,
+          actionFailure: failure,
+          actionEpoch: state.actionEpoch + 1,
+        ),
+      ),
+      (updated) {
+        final filter = state.query.activeFilter;
+        final stillMatches =
+            filter == EmployeeActiveFilter.all ||
+            (filter == EmployeeActiveFilter.active) == updated.isActive;
+        final employees = <Employee>[
+          for (final e in state.employees)
+            if (e.id != id)
+              e
+            else if (stillMatches)
+              updated,
+        ];
+        emit(state.copyWith(updatingIds: remaining, employees: employees));
+      },
+    );
   }
 
   Future<void> _loadDepartments() async {

@@ -7,9 +7,12 @@ import 'package:hr_management/features/payroll/domain/entities/payroll_report_ro
 
 /// Payroll report as a table: one line per employee.
 class PayrollTable extends StatelessWidget {
-  const PayrollTable({required this.rows, super.key});
+  const PayrollTable({required this.rows, super.key, this.onPrintSlip});
 
   final List<PayrollReportRow> rows;
+
+  /// Prints the payslip PDF of one employee.
+  final ValueChanged<PayrollReportRow>? onPrintSlip;
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +91,19 @@ class PayrollTable extends StatelessWidget {
           ),
         ),
       ],
+      actions: [
+        if (onPrintSlip != null)
+          Builder(
+            builder: (sheetContext) => OutlinedButton.icon(
+              onPressed: () {
+                Navigator.of(sheetContext).pop();
+                onPrintSlip!(r);
+              },
+              icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+              label: const Text('طباعة قسيمة الراتب'),
+            ),
+          ),
+      ],
     );
   }
 
@@ -102,7 +118,7 @@ class PayrollTable extends StatelessWidget {
         Text(AppFormat.number(v), style: style ?? muted);
 
     return AppTable(
-      minWidth: 1180,
+      minWidth: 1240,
       columns: const [
         AppTableColumn('الموظف', flex: 5),
         AppTableColumn('الأساسي', flex: 2),
@@ -114,6 +130,7 @@ class PayrollTable extends StatelessWidget {
         AppTableColumn('خصم التأخير', flex: 2),
         AppTableColumn('خصم الغياب', flex: 2),
         AppTableColumn('الصافي', flex: 2),
+        AppTableColumn('', width: 56),
       ],
       rows: [
         for (final r in rows)
@@ -166,6 +183,14 @@ class PayrollTable extends StatelessWidget {
                 fontWeight: FontWeight.w800,
               ),
             ),
+            if (onPrintSlip != null)
+              IconButton(
+                tooltip: 'طباعة قسيمة الراتب (PDF)',
+                onPressed: () => onPrintSlip!(r),
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+              )
+            else
+              const SizedBox.shrink(),
           ],
       ],
     );

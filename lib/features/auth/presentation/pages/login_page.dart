@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hr_management/core/config/dev_credentials.dart';
 import 'package:hr_management/core/router/app_routes.dart';
 import 'package:hr_management/core/theme/app_spacing.dart';
 import 'package:hr_management/core/utils/validators.dart';
@@ -36,6 +37,16 @@ class _LoginPageState extends State<LoginPage> {
     context.read<LoginCubit>().submit(
       email: _emailController.text,
       password: _passwordController.text,
+    );
+  }
+
+  /// Dev only: signs in with the credentials given through `--dart-define`.
+  void _quickLogin() {
+    _emailController.text = DevCredentials.email;
+    _passwordController.text = DevCredentials.password;
+    context.read<LoginCubit>().submit(
+      email: DevCredentials.email,
+      password: DevCredentials.password,
     );
   }
 
@@ -115,6 +126,14 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 SubmitButton(label: 'تسجيل الدخول', busy: busy, onPressed: _submit),
+                if (DevCredentials.available) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  OutlinedButton.icon(
+                    onPressed: busy ? null : _quickLogin,
+                    icon: const Icon(Icons.bolt_outlined),
+                    label: const Text('دخول سريع (للتطوير فقط)'),
+                  ),
+                ],
               ],
             ),
           ),

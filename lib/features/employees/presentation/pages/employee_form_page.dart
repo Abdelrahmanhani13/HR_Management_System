@@ -5,7 +5,6 @@ import 'package:hr_management/core/router/app_routes.dart';
 import 'package:hr_management/core/router/navigation.dart';
 import 'package:hr_management/core/theme/app_spacing.dart';
 import 'package:hr_management/core/utils/clock_time.dart';
-import 'package:hr_management/core/utils/responsive.dart';
 import 'package:hr_management/core/utils/view_status.dart';
 import 'package:hr_management/core/widgets/app_card.dart';
 import 'package:hr_management/core/widgets/adaptive_grid.dart';
@@ -60,26 +59,19 @@ class EmployeeFormPage extends StatelessWidget {
         }
       },
       builder: (context, state) {
-        // On a phone the on-screen keyboard leaves little room, so the title
-        // is hidden while typing to keep the fields and the save bar visible.
-        final keyboardOpen =
-            Responsive.isCompact(context) &&
-            MediaQuery.viewInsetsOf(context).bottom > 0;
         return ContentFrame(
           maxWidth: 1180,
           child: Column(
             children: [
-              if (!keyboardOpen) ...[
-                PageHeader(
-                  title: _isEditing ? 'تعديل بيانات الموظف' : 'إضافة موظف',
-                  leading: IconButton(
-                    tooltip: 'رجوع',
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: () => context.popOrGo(AppRoutes.employees),
-                  ),
+              PageHeader(
+                title: _isEditing ? 'تعديل بيانات الموظف' : 'إضافة موظف',
+                leading: IconButton(
+                  tooltip: 'رجوع',
+                  icon: const Icon(Icons.arrow_back),
+                  onPressed: () => context.popOrGo(AppRoutes.employees),
                 ),
-                const SizedBox(height: AppSpacing.md),
-              ],
+              ),
+              const SizedBox(height: AppSpacing.md),
               Expanded(child: _body(context, state)),
             ],
           ),
@@ -105,7 +97,8 @@ class EmployeeFormPage extends StatelessWidget {
           initial: state.initial,
           departments: state.departments,
           submitting: state.submitStatus == SubmissionStatus.submitting,
-          fieldFailure: state.submitStatus == SubmissionStatus.failure &&
+          fieldFailure:
+              state.submitStatus == SubmissionStatus.failure &&
                   state.submitFailure is ConflictFailure
               ? state.submitFailure as ConflictFailure
               : null,
@@ -268,41 +261,6 @@ class _EmployeeFormState extends State<_EmployeeForm> {
         .toList();
   }
 
-  /// Cancel + save. Full-width pair on phones, end-aligned on larger screens.
-  Widget _actions(BuildContext context) {
-    final cancel = OutlinedButton(
-      onPressed: widget.submitting
-          ? null
-          : () => context.popOrGo(AppRoutes.employees),
-      child: const Text('إلغاء'),
-    );
-    final save = FilledButton(
-      onPressed: widget.submitting ? null : _save,
-      child: widget.submitting
-          ? const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : Text(widget.initial == null ? 'إضافة الموظف' : 'حفظ التعديلات'),
-    );
-    if (Responsive.isCompact(context)) {
-      return Row(
-        children: [
-          Expanded(child: cancel),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(flex: 2, child: save),
-        ],
-      );
-    }
-    return Wrap(
-      alignment: WrapAlignment.end,
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
-      children: [cancel, save],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final departments = _selectableDepartments;
@@ -338,7 +296,7 @@ class _EmployeeFormState extends State<_EmployeeForm> {
                         const SectionTitle('البيانات الشخصية'),
                         AdaptiveGrid(
                           minItemWidth: 220,
-                        spacing: 16,
+                          spacing: 16,
                           children: [
                             TextFormField(
                               controller: _fullName,
@@ -448,7 +406,7 @@ class _EmployeeFormState extends State<_EmployeeForm> {
                         const SectionTitle('بيانات العمل'),
                         AdaptiveGrid(
                           minItemWidth: 220,
-                        spacing: 16,
+                          spacing: 16,
                           children: [
                             DropdownButtonFormField<String>(
                               initialValue: _departmentId ?? '',
@@ -472,7 +430,8 @@ class _EmployeeFormState extends State<_EmployeeForm> {
                                   ),
                               ],
                               onChanged: (value) => setState(
-                                () => _departmentId = value == null || value.isEmpty
+                                () => _departmentId =
+                                    value == null || value.isEmpty
                                     ? null
                                     : value,
                               ),
@@ -489,9 +448,10 @@ class _EmployeeFormState extends State<_EmployeeForm> {
                               controller: _salary,
                               textDirection: TextDirection.ltr,
                               textAlign: TextAlign.left,
-                              keyboardType: const TextInputType.numberWithOptions(
-                                decimal: true,
-                              ),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
                               decoration: const InputDecoration(
                                 labelText: 'الراتب',
                                 prefixIcon: Icon(Icons.payments_outlined),
@@ -523,7 +483,33 @@ class _EmployeeFormState extends State<_EmployeeForm> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-            child: _actions(context),
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                OutlinedButton(
+                  onPressed: widget.submitting
+                      ? null
+                      : () => context.popOrGo(AppRoutes.employees),
+                  child: const Text('إلغاء'),
+                ),
+                FilledButton(
+                  onPressed: widget.submitting ? null : _save,
+                  child: widget.submitting
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(
+                          widget.initial == null
+                              ? 'إضافة الموظف'
+                              : 'حفظ التعديلات',
+                        ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

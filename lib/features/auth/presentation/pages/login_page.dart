@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hr_management/core/config/dev_credentials.dart';
+import 'package:hr_management/core/config/remember_me.dart';
 import 'package:hr_management/core/router/app_routes.dart';
 import 'package:hr_management/core/theme/app_spacing.dart';
 import 'package:hr_management/core/utils/validators.dart';
@@ -24,6 +26,19 @@ class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _rememberMe = true;
+
+  @override
+  void initState() {
+    super.initState();
+    RememberMe.load().then((saved) {
+      if (!mounted) return;
+      setState(() {
+        _rememberMe = saved.enabled;
+        if (_emailController.text.isEmpty) _emailController.text = saved.email;
+      });
+    });
+  }
 
   @override
   void dispose() {
@@ -57,6 +72,9 @@ class _LoginPageState extends State<LoginPage> {
       listener: (context, state) {
         final session = state.session;
         if (state.status == SubmissionStatus.success && session != null) {
+          // يعرض للمتصفح/النظام حفظ كلمة المرور.
+          TextInput.finishAutofillContext();
+          RememberMe.save(enabled: _rememberMe, email: _emailController.text);
           // The router redirects to the dashboard once the session is set.
           context.read<SessionCubit>().setSession(session);
         }
@@ -67,7 +85,8 @@ class _LoginPageState extends State<LoginPage> {
         return AuthScaffold(
           title: 'مرحبًا بعودتك',
           subtitle: 'سجّل الدخول إلى مساحة عمل الموارد البشرية.',
-          child: Form(
+          child: AutofillGroup(
+            child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -117,12 +136,25 @@ class _LoginPageState extends State<LoginPage> {
                   validator: (value) =>
                       Validators.required(value, 'كلمة المرور'),
                 ),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: TextButton(
-                    onPressed: () => context.push(AppRoutes.forgotPassword),
-                    child: const Text('هل نسيت كلمة المرور؟'),
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: CheckboxListTile(
+                        value: _rememberMe,
+                        onChanged: busy
+                            ? null
+                            : (v) => setState(() => _rememberMe = v ?? true),
+                        title: const Text('تذكرني'),
+                        controlAffinity: ListTileControlAffinity.leading,
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => context.push(AppRoutes.forgotPassword),
+                      child: const Text('هل نسيت كلمة المرور؟'),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 SubmitButton(label: 'تسجيل الدخول', busy: busy, onPressed: _submit),
@@ -136,6 +168,7 @@ class _LoginPageState extends State<LoginPage> {
                 ],
               ],
             ),
+          ),
           ),
         );
       },

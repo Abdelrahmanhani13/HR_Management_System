@@ -158,6 +158,10 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 SubmitButton(label: 'تسجيل الدخول', busy: busy, onPressed: _submit),
+                TextButton(
+                  onPressed: busy ? null : () => context.push(AppRoutes.signUp),
+                  child: const Text('موظف جديد؟ أنشئ حسابك'),
+                ),
                 if (DevCredentials.available) ...[
                   const SizedBox(height: AppSpacing.sm),
                   OutlinedButton.icon(

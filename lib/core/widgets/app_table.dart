@@ -49,8 +49,8 @@ class AppTable extends StatelessWidget {
     final radius = BorderRadius.circular(AppRadius.md);
 
     final header = Container(
-      color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      color: AppColors.surfaceMuted,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       child: Row(
         children: [
           for (final c in columns)
@@ -59,8 +59,9 @@ class AppTable extends StatelessWidget {
               Text(
                 c.label,
                 style: textTheme.labelMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
+                  color: AppColors.textSecondary,
                   fontWeight: FontWeight.w700,
+                  letterSpacing: 0,
                 ),
               ),
             ),
@@ -76,10 +77,11 @@ class AppTable extends StatelessWidget {
           const Divider(height: 1),
           InkWell(
             onTap: onRowTap == null ? null : () => onRowTap!(i),
+            hoverColor: AppColors.hover.withValues(alpha: 0.6),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 40),
+                constraints: const BoxConstraints(minHeight: 44),
                 child: Row(
                   children: [
                     for (var c = 0; c < columns.length; c++)
@@ -98,13 +100,7 @@ class AppTable extends StatelessWidget {
         color: scheme.surface,
         borderRadius: radius,
         border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.65)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.navy.withValues(alpha: 0.06),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        boxShadow: AppShadows.soft,
       ),
       child: ClipRRect(
         borderRadius: radius,

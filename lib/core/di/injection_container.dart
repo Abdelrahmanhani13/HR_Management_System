@@ -12,7 +12,14 @@ import 'package:hr_management/features/auth/data/datasources/auth_remote_data_so
 import 'package:hr_management/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:hr_management/features/auth/domain/repositories/auth_repository.dart';
 import 'package:hr_management/features/auth/domain/usecases/auth_usecases.dart';
+import 'package:hr_management/features/auth/presentation/cubit/activation_cubit.dart';
 import 'package:hr_management/features/auth/presentation/cubit/login_cubit.dart';
+import 'package:hr_management/features/auth/presentation/cubit/sign_up_cubit.dart';
+import 'package:hr_management/features/employee_portal/data/datasources/portal_remote_data_source.dart';
+import 'package:hr_management/features/employee_portal/data/repositories/portal_repository_impl.dart';
+import 'package:hr_management/features/employee_portal/domain/repositories/portal_repository.dart';
+import 'package:hr_management/features/employee_portal/domain/usecases/portal_usecases.dart';
+import 'package:hr_management/features/employee_portal/presentation/cubit/portal_cubit.dart';
 import 'package:hr_management/features/auth/presentation/cubit/password_cubits.dart';
 import 'package:hr_management/features/auth/presentation/cubit/session_cubit.dart';
 import 'package:hr_management/features/dashboard/data/datasources/dashboard_remote_data_source.dart';
@@ -65,14 +72,43 @@ void configureDependencies() {
     ..registerLazySingleton(() => ObserveAuthState(sl<AuthRepository>()))
     ..registerLazySingleton(() => SendPasswordResetEmail(sl<AuthRepository>()))
     ..registerLazySingleton(() => UpdatePassword(sl<AuthRepository>()))
+    ..registerLazySingleton(() => SignUp(sl<AuthRepository>()))
+    ..registerLazySingleton(() => ResendConfirmationEmail(sl<AuthRepository>()))
+    ..registerLazySingleton(() => GetMyAccess(sl<AuthRepository>()))
+    ..registerLazySingleton(() => ClaimEmployee(sl<AuthRepository>()))
     ..registerLazySingleton(
       () => SessionCubit(
         restoreSession: sl<RestoreSession>(),
         signOut: sl<SignOut>(),
         observeAuthState: sl<ObserveAuthState>(),
+        getMyAccess: sl<GetMyAccess>(),
       ),
     )
     ..registerFactory(() => LoginCubit(sl<SignIn>()))
+    ..registerFactory(
+      () => SignUpCubit(sl<SignUp>(), sl<ResendConfirmationEmail>()),
+    )
+    ..registerFactory(
+      () => ActivationCubit(
+        claimEmployee: sl<ClaimEmployee>(),
+        session: sl<SessionCubit>(),
+      ),
+    )
+    // Employee portal (read-only get_my_* functions)
+    ..registerLazySingleton(() => PortalRemoteDataSource(sl<SupabaseClient>()))
+    ..registerLazySingleton<PortalRepository>(
+      () => PortalRepositoryImpl(sl<PortalRemoteDataSource>()),
+    )
+    ..registerLazySingleton(() => GetMyEmployee(sl<PortalRepository>()))
+    ..registerLazySingleton(() => GetMyMonthSummary(sl<PortalRepository>()))
+    ..registerLazySingleton(() => GetMyMonthAttendance(sl<PortalRepository>()))
+    ..registerFactory(
+      () => PortalCubit(
+        getMyEmployee: sl<GetMyEmployee>(),
+        getMonthSummary: sl<GetMyMonthSummary>(),
+        getMonthAttendance: sl<GetMyMonthAttendance>(),
+      ),
+    )
     ..registerFactory(() => ForgotPasswordCubit(sl<SendPasswordResetEmail>()))
     ..registerFactory(() => ResetPasswordCubit(sl<UpdatePassword>()))
     // Dashboard

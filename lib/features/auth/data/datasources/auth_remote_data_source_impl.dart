@@ -1,4 +1,6 @@
 import 'package:hr_management/core/error/exceptions.dart';
+import 'package:hr_management/core/error/supabase_error_mapper.dart';
+import 'package:hr_management/core/utils/formatters.dart';
 import 'package:hr_management/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:hr_management/features/auth/data/models/auth_session_model.dart';
 import 'package:hr_management/features/auth/domain/entities/auth_state_change.dart';
@@ -60,6 +62,78 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
+  Future<void> signUp({required String email, required String password}) async {
+    try {
+      await _auth.signUp(
+        email: email,
+        password: password,
+        emailRedirectTo: _authRedirectUrl,
+      );
+    } on AuthException catch (e) {
+      throw AuthAppException(_authMessage(e, operation: 'إنشاء الحساب'));
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      throw _mapUnknown(e);
+    }
+  }
+
+  @override
+  Future<void> resendConfirmationEmail(String email) async {
+    try {
+      await _auth.resend(
+        type: OtpType.signup,
+        email: email,
+        emailRedirectTo: _authRedirectUrl,
+      );
+    } on AuthException catch (e) {
+      throw AuthAppException(
+        _authMessage(e, operation: 'إعادة إرسال رسالة التأكيد'),
+      );
+    } on AppException {
+      rethrow;
+    } catch (e) {
+      throw _mapUnknown(e);
+    }
+  }
+
+  @override
+  Future<({String? roleName, bool hasActiveEmployee})> getMyAccess() {
+    return runSupabase(() async {
+      // Role name (same RPC the profile screen already uses).
+      String? roleName;
+      final access = await _client.rpc('get_my_access');
+      if (access is List && access.isNotEmpty && access.first is Map) {
+        roleName = (access.first as Map)['role_name'] as String?;
+      }
+      // `get_my_employee` returns null unless an ACTIVE employee record is
+      // linked to this account.
+      final employee = await _client.rpc('get_my_employee');
+      return (roleName: roleName, hasActiveEmployee: employee != null);
+    });
+  }
+
+  @override
+  Future<String> claimEmployee({
+    required String nationalId,
+    required DateTime birthDate,
+    required String phone,
+  }) {
+    return runSupabase(() async {
+      final res = await _client.rpc(
+        'claim_my_employee',
+        params: {
+          'p_national_id': nationalId,
+          'p_birth_date': AppFormat.sqlDate(birthDate),
+          'p_phone': phone,
+        },
+      );
+      if (res is Map && res['code'] is String) return res['code'] as String;
+      return 'UNKNOWN';
+    });
+  }
+
+  @override
   Future<void> signOut() async {
     try {
       await _auth.signOut();
@@ -102,6 +176,15 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     }
     if (code == 'email_not_confirmed') {
       return 'يرجى تأكيد بريدك الإلكتروني قبل تسجيل الدخول.';
+    }
+    if (code == 'user_already_exists' || msg.contains('already registered')) {
+      return 'هذا البريد مسجل بالفعل. سجّل الدخول أو استعد كلمة المرور.';
+    }
+    if (code == 'signup_disabled') {
+      return 'إنشاء الحسابات غير متاح حاليًا. تواصل مع المسؤول.';
+    }
+    if (code == 'email_address_invalid') {
+      return 'البريد الإلكتروني غير صالح.';
     }
     if (code == 'weak_password' || msg.contains('password should be')) {
       return 'كلمة المرور ضعيفة. اختر كلمة مرور أقوى.';

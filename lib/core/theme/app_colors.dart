@@ -13,11 +13,22 @@ class AppColors {
   static const Color teal = Color(0xFF20B6B2);
   static const Color primaryContainer = Color(0xFFDCEBF8);
   static const Color accent = teal;
+  static const Color navyDeep = Color(0xFF0F2A47);
+
+  /// The one brand gradient (navy -> royal blue). Use sparingly: active
+  /// navigation item, hero banner, primary avatars.
+  static const LinearGradient brandGradient = LinearGradient(
+    begin: AlignmentDirectional.topStart,
+    end: AlignmentDirectional.bottomEnd,
+    colors: [navy, primary],
+  );
 
   // Surfaces
   static const Color background = Color(0xFFF5F8FC);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color border = Color(0xFFE5EAF1);
+  static const Color surfaceMuted = Color(0xFFF1F5FA);
+  static const Color hover = Color(0xFFEAF2FA);
 
   // Text
   static const Color ink = Color(0xFF1E293B);
@@ -38,6 +49,11 @@ class AppColors {
   static const Color infoBg = Color(0xFFE6F1FA);
   static const Color neutral = Color(0xFF525F73);
   static const Color neutralBg = Color(0xFFEDF1F6);
+
+  // Chart fills (non-text; text always uses the semantic colours above).
+  static const Color chartOnTime = teal;
+  static const Color chartLate = Color(0xFFF2A93B);
+  static const Color chartAbsent = Color(0xFFE5675A);
 
   // Activity dot (employee active / inactive).
   static const Color activeDot = Color(0xFF22A559);

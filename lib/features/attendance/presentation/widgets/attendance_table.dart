@@ -5,6 +5,7 @@ import 'package:hr_management/core/utils/formatters.dart';
 import 'package:hr_management/core/widgets/detail_sheet.dart';
 import 'package:hr_management/core/widgets/app_table.dart';
 import 'package:hr_management/core/widgets/avatar_initials.dart';
+import 'package:hr_management/core/widgets/menu_item_label.dart';
 import 'package:hr_management/core/widgets/status_chip.dart';
 import 'package:hr_management/features/attendance/domain/entities/attendance_row.dart';
 
@@ -186,10 +187,61 @@ class _AttendanceTableState extends State<AttendanceTable> {
                     textDirection: TextDirection.ltr,
                   ),
             _shortStatus(row),
-            row.canRegister
-                ? _registerButton(row, compact: true)
-                : const SizedBox.shrink(),
+            _mobileRowMenu(row),
           ],
+      ],
+    );
+  }
+
+  /// Three-dot menu on phone rows. Rows with a record can be edited; rows
+  /// without one can register attendance (the same action the desktop pill
+  /// performs). Shows a spinner of the same size while registering.
+  Widget _mobileRowMenu(AttendanceRow row) {
+    if (_busy.contains(_key(row))) {
+      return const SizedBox(
+        width: 48,
+        height: 48,
+        child: Center(
+          child: SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+    }
+    final canRegister = row.canRegister && widget.onRegister != null;
+    final canEdit = onEdit != null && row.record != null;
+    if (!canRegister && !canEdit) return const SizedBox(width: 48, height: 48);
+
+    return PopupMenuButton<String>(
+      tooltip: 'المزيد',
+      icon: const Icon(Icons.more_vert),
+      onSelected: (value) {
+        if (value == 'register') {
+          _register(row);
+        } else if (value == 'edit') {
+          onEdit!(row);
+        }
+      },
+      itemBuilder: (context) => <PopupMenuEntry<String>>[
+        if (canRegister)
+          PopupMenuItem<String>(
+            value: 'register',
+            enabled: _timeFor(row) != null,
+            child: const MenuItemLabel(
+              icon: Icons.how_to_reg_rounded,
+              label: 'تسجيل حضور',
+            ),
+          ),
+        if (canEdit)
+          const PopupMenuItem<String>(
+            value: 'edit',
+            child: MenuItemLabel(
+              icon: Icons.edit_outlined,
+              label: 'تعديل سجل الحضور',
+            ),
+          ),
       ],
     );
   }

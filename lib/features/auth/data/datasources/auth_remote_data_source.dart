@@ -19,4 +19,18 @@ abstract class AuthRemoteDataSource {
   Future<void> sendPasswordResetEmail(String email);
 
   Future<void> updatePassword(String newPassword);
+
+  Future<void> signUp({required String email, required String password});
+
+  Future<void> resendConfirmationEmail(String email);
+
+  /// Raw facts used to decide where the user belongs.
+  Future<({String? roleName, bool hasActiveEmployee})> getMyAccess();
+
+  /// Returns the `code` of `claim_my_employee`.
+  Future<String> claimEmployee({
+    required String nationalId,
+    required DateTime birthDate,
+    required String phone,
+  });
 }

@@ -14,12 +14,16 @@ class StatCard extends StatelessWidget {
     required this.icon,
     super.key,
     this.tone = StatusTone.neutral,
+    this.caption,
   });
 
   final String label;
   final String value;
   final IconData icon;
   final StatusTone tone;
+
+  /// Optional small line under the label, e.g. a share of the total.
+  final String? caption;
 
   static const double _stackedBelow = 175;
 
@@ -29,13 +33,13 @@ class StatCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     final iconBox = Container(
-      width: 40,
-      height: 40,
+      width: 46,
+      height: 46,
       decoration: BoxDecoration(
         color: tone.background(context),
         borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
-      child: Icon(icon, color: tone.foreground(context), size: 22),
+      child: Icon(icon, color: tone.foreground(context), size: 24),
     );
     final valueText = Text(
       value,
@@ -43,15 +47,30 @@ class StatCard extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: textTheme.headlineSmall?.copyWith(
         fontWeight: FontWeight.w800,
-        letterSpacing: -0.5,
+        letterSpacing: 0,
         color: AppColors.navy,
       ),
     );
-    final labelText = Text(
-      label,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+    final labelText = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.bodySmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        if (caption != null)
+          Text(
+            caption!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.labelSmall?.copyWith(color: tone.foreground(context)),
+          ),
+      ],
     );
 
     return AppCard(

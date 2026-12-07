@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hr_management/core/router/app_routes.dart';
+import 'package:hr_management/core/theme/app_colors.dart';
 import 'package:hr_management/core/theme/app_spacing.dart';
 import 'package:hr_management/core/utils/responsive.dart';
 import 'package:hr_management/core/widgets/app_assets.dart';
@@ -70,7 +71,6 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final size = Responsive.of(context);
     final index = _selectedIndex;
-    final scheme = Theme.of(context).colorScheme;
 
     return BlocListener<SessionCubit, SessionState>(
       listenWhen: (p, c) =>
@@ -89,57 +89,11 @@ class AppShell extends StatelessWidget {
               ? child
               : Row(
                   children: [
-                    // The rail scrolls when the window is short (phone in
-                    // landscape, small browser windows) instead of overflowing.
-                    LayoutBuilder(
-                      builder: (context, constraints) => SingleChildScrollView(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minHeight: constraints.maxHeight,
-                          ),
-                          child: IntrinsicHeight(
-                            child: NavigationRail(
-                              selectedIndex: index,
-                              extended: size == ScreenSize.expanded,
-                              backgroundColor: scheme.surface,
-                              onDestinationSelected: (i) => _select(context, i),
-                              leading: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: AppSpacing.md,
-                                ),
-                                child: _Brand(
-                                  extended: size == ScreenSize.expanded,
-                                ),
-                              ),
-                              trailing: Expanded(
-                                child: Align(
-                                  alignment: Alignment.bottomCenter,
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(
-                                      bottom: AppSpacing.md,
-                                    ),
-                                    child: IconButton(
-                                      tooltip: 'تسجيل الخروج',
-                                      onPressed: () => confirmAndSignOut(context),
-                                      icon: const Icon(Icons.logout),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              destinations: [
-                                for (final d in _destinations)
-                                  NavigationRailDestination(
-                                    icon: Icon(d.icon),
-                                    selectedIcon: Icon(d.selectedIcon),
-                                    label: Text(d.label),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
+                    _Sidebar(
+                      selectedIndex: index,
+                      extended: size == ScreenSize.expanded,
+                      onSelect: (i) => _select(context, i),
                     ),
-                    const VerticalDivider(width: 1),
                     Expanded(child: child),
                   ],
                 ),
@@ -160,6 +114,173 @@ class AppShell extends StatelessWidget {
             : null,
       ),
     );
+  }
+}
+
+/// Sidebar for tablets (icons only, with tooltips) and desktops (labelled).
+/// It scrolls when the window is short instead of overflowing.
+class _Sidebar extends StatelessWidget {
+  const _Sidebar({
+    required this.selectedIndex,
+    required this.extended,
+    required this.onSelect,
+  });
+
+  final int selectedIndex;
+  final bool extended;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: extended ? 264 : 88,
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: BorderDirectional(end: BorderSide(color: AppColors.border)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: IntrinsicHeight(
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: extended ? 16 : 12,
+                  vertical: AppSpacing.md,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(child: _Brand(extended: extended)),
+                    const SizedBox(height: AppSpacing.lg + 4),
+                    if (extended)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: 8,
+                          bottom: AppSpacing.sm,
+                        ),
+                        child: Text(
+                          'القائمة الرئيسية',
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(
+                                color: AppColors.textMuted,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                      ),
+                    for (var i = 0; i < _destinations.length; i++)
+                      _NavItem(
+                        destination: _destinations[i],
+                        selected: i == selectedIndex,
+                        extended: extended,
+                        onTap: () => onSelect(i),
+                      ),
+                    const Spacer(),
+                    const Divider(),
+                    const SizedBox(height: AppSpacing.sm),
+                    _NavItem(
+                      destination: const _Destination(
+                        'تسجيل الخروج',
+                        '',
+                        Icons.logout,
+                        Icons.logout,
+                      ),
+                      selected: false,
+                      extended: extended,
+                      danger: true,
+                      onTap: () => confirmAndSignOut(context),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.destination,
+    required this.selected,
+    required this.extended,
+    required this.onTap,
+    this.danger = false,
+  });
+
+  final _Destination destination;
+  final bool selected;
+  final bool extended;
+  final bool danger;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(AppRadius.sm);
+    final Color foreground = selected
+        ? Colors.white
+        : (danger ? AppColors.danger : AppColors.textSecondary);
+
+    final item = Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Semantics(
+        selected: selected,
+        child: Material(
+          color: Colors.transparent,
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: selected ? AppColors.brandGradient : null,
+              borderRadius: radius,
+              boxShadow: selected ? AppShadows.brand : null,
+            ),
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: radius,
+              hoverColor: danger
+                  ? AppColors.dangerBg
+                  : AppColors.hover.withValues(alpha: 0.8),
+              child: Container(
+                height: 48,
+                padding: EdgeInsets.symmetric(horizontal: extended ? 14 : 0),
+                child: Row(
+                  mainAxisAlignment: extended
+                      ? MainAxisAlignment.start
+                      : MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      selected ? destination.selectedIcon : destination.icon,
+                      color: foreground,
+                      size: 22,
+                    ),
+                    if (extended) ...[
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          destination.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: foreground,
+                            fontSize: 15,
+                            fontWeight: selected
+                                ? FontWeight.w700
+                                : FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return extended ? item : Tooltip(message: destination.label, child: item);
   }
 }
 

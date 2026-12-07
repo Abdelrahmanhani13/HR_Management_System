@@ -3,6 +3,7 @@ import 'package:hr_management/core/theme/app_colors.dart';
 import 'package:hr_management/core/utils/formatters.dart';
 import 'package:hr_management/core/widgets/app_table.dart';
 import 'package:hr_management/core/widgets/avatar_initials.dart';
+import 'package:hr_management/core/widgets/menu_item_label.dart';
 import 'package:hr_management/features/employees/domain/entities/employee.dart';
 
 /// Employees as a table. Each row has an active/inactive switch and an edit
@@ -43,8 +44,8 @@ class EmployeesTable extends StatelessWidget {
             onRowTap: (i) => onOpen(employees[i]),
             columns: const [
               AppTableColumn('الموظف', flex: 5),
-              AppTableColumn('الحالة', width: 104),
-              AppTableColumn('', width: 44),
+              AppTableColumn('الحالة', width: 92),
+              AppTableColumn('', width: 48),
             ],
             rows: [
               for (final e in employees)
@@ -65,13 +66,13 @@ class EmployeesTable extends StatelessWidget {
                       ),
                     ],
                   ),
-                  _StatusToggle(
+                  _StatusBadge(active: e.isActive),
+                  _MobileRowMenu(
                     employee: e,
                     busy: updatingIds.contains(e.id),
-                    onChanged: onToggleActive,
-                    compact: true,
+                    onEdit: onEdit,
+                    onToggleActive: onToggleActive,
                   ),
-                  _EditButton(employee: e, onEdit: onEdit),
                 ],
             ],
           );
@@ -225,6 +226,110 @@ class _StatusToggle extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Read-only status pill for phones. Changing the status happens from the
+/// row's menu ([_MobileRowMenu]), not by tapping the pill.
+class _StatusBadge extends StatelessWidget {
+  const _StatusBadge({required this.active});
+
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = active ? AppColors.success : AppColors.neutral;
+    final bg = active ? AppColors.successBg : AppColors.neutralBg;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(color: bg, shape: BoxShape.rectangle,
+          borderRadius: BorderRadius.circular(999)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            active ? 'نشط' : 'غير نشط',
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: fg,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Three-dot menu on phone rows: edit, and deactivate / activate. Uses the
+/// same callbacks as the desktop buttons, so the page still asks for
+/// confirmation before deactivating. While the status change is in flight the
+/// menu is replaced by a spinner of the same size.
+class _MobileRowMenu extends StatelessWidget {
+  const _MobileRowMenu({
+    required this.employee,
+    required this.busy,
+    required this.onEdit,
+    required this.onToggleActive,
+  });
+
+  final Employee employee;
+  final bool busy;
+  final ValueChanged<Employee> onEdit;
+  final void Function(Employee employee, bool isActive) onToggleActive;
+
+  @override
+  Widget build(BuildContext context) {
+    if (busy) {
+      return const SizedBox(
+        width: 48,
+        height: 48,
+        child: Center(
+          child: SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+    }
+    final active = employee.isActive;
+    return PopupMenuButton<String>(
+      tooltip: 'المزيد',
+      icon: const Icon(Icons.more_vert),
+      onSelected: (value) {
+        if (value == 'edit') {
+          onEdit(employee);
+        } else if (value == 'toggle') {
+          onToggleActive(employee, !active);
+        }
+      },
+      itemBuilder: (context) => <PopupMenuEntry<String>>[
+        const PopupMenuItem<String>(
+          value: 'edit',
+          child: MenuItemLabel(icon: Icons.edit_outlined, label: 'تعديل'),
+        ),
+        PopupMenuItem<String>(
+          value: 'toggle',
+          child: active
+              ? const MenuItemLabel(
+                  icon: Icons.person_off_outlined,
+                  label: 'إيقاف الموظف',
+                  color: AppColors.danger,
+                )
+              : const MenuItemLabel(
+                  icon: Icons.person_outline,
+                  label: 'تفعيل الموظف',
+                  color: AppColors.success,
+                ),
+        ),
+      ],
     );
   }
 }

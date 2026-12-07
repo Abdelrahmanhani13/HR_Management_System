@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:hr_management/core/theme/app_colors.dart';
 import 'package:hr_management/core/theme/app_spacing.dart';
 
 /// Flat, bordered surface used for every grouped block of content.
@@ -26,13 +25,7 @@ class AppCard extends StatelessWidget {
         border: Border.all(
           color: scheme.outlineVariant.withValues(alpha: 0.65),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.navy.withValues(alpha: 0.06),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        boxShadow: AppShadows.soft,
       ),
       child: Material(
         color: Colors.transparent,

@@ -10,6 +10,7 @@ class EmployeeOption extends Equatable {
     this.contractDate,
     this.scheduledCheckIn,
     this.scheduledCheckOut,
+    this.photoUrl,
   });
 
   final String id;
@@ -25,6 +26,17 @@ class EmployeeOption extends Equatable {
   /// `employees.check_out_time`.
   final ClockTime? scheduledCheckOut;
 
+  /// Signed URL of the employee photo, when there is one.
+  final String? photoUrl;
+
   @override
-  List<Object?> get props => [id, name, isActive, contractDate, scheduledCheckIn, scheduledCheckOut];
+  List<Object?> get props => [
+    id,
+    name,
+    isActive,
+    contractDate,
+    scheduledCheckIn,
+    scheduledCheckOut,
+    photoUrl,
+  ];
 }

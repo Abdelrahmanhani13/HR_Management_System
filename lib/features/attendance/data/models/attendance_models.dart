@@ -63,9 +63,13 @@ class EmployeeOptionModel extends EmployeeOption {
     super.contractDate,
     super.scheduledCheckIn,
     super.scheduledCheckOut,
+    super.photoUrl,
   });
 
-  factory EmployeeOptionModel.fromJson(Map<String, dynamic> json) {
+  factory EmployeeOptionModel.fromJson(
+    Map<String, dynamic> json, {
+    String? photoUrl,
+  }) {
     final contract = json['contract_date'] as String?;
     final checkIn = json['check_in_time'] as String?;
     final checkOut = json['check_out_time'] as String?;
@@ -76,6 +80,7 @@ class EmployeeOptionModel extends EmployeeOption {
       contractDate: contract == null ? null : AppFormat.parseSqlDate(contract),
       scheduledCheckIn: checkIn == null ? null : ClockTime.parse(checkIn),
       scheduledCheckOut: checkOut == null ? null : ClockTime.parse(checkOut),
+      photoUrl: photoUrl,
     );
   }
 }

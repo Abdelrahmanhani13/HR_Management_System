@@ -1,4 +1,5 @@
 import 'package:hr_management/core/error/supabase_error_mapper.dart';
+import 'package:hr_management/core/storage/employee_photo_signer.dart';
 import 'package:hr_management/features/payroll/data/datasources/payroll_remote_data_source.dart';
 import 'package:hr_management/features/payroll/data/models/payroll_report_row_model.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -23,14 +24,23 @@ class PayrollRemoteDataSourceImpl implements PayrollRemoteDataSource {
           'get_payroll_report returned an unexpected response.',
         );
       }
-      return response.map((row) {
+      final rows = response.map((row) {
         if (row is! Map) {
           throw const FormatException(
             'get_payroll_report returned an invalid row.',
           );
         }
-        return PayrollReportRowModel.fromJson(Map<String, dynamic>.from(row));
+        return Map<String, dynamic>.from(row);
       }).toList();
+
+      // The RPC has no photos: look them up by employee id.
+      final urls = await EmployeePhotoSigner(_client).urlsByEmployeeId(
+        rows.map((r) => r['employee_id'] as String),
+      );
+      return [
+        for (final r in rows)
+          PayrollReportRowModel.fromJson(r, photoUrl: urls[r['employee_id']]),
+      ];
     });
   }
 }

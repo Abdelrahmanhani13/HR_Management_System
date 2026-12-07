@@ -14,9 +14,13 @@ class PayrollReportRowModel extends PayrollReportRow {
     required super.absenceDeduction,
     required super.netSalary,
     super.departmentName,
+    super.photoUrl,
   });
 
-  factory PayrollReportRowModel.fromJson(Map<String, dynamic> json) {
+  factory PayrollReportRowModel.fromJson(
+    Map<String, dynamic> json, {
+    String? photoUrl,
+  }) {
     return PayrollReportRowModel(
       employeeId: json['employee_id'] as String,
       fullName: json['full_name'] as String,
@@ -30,6 +34,7 @@ class PayrollReportRowModel extends PayrollReportRow {
       lateDeduction: _number(json['late_deduction']).toDouble(),
       absenceDeduction: _number(json['absence_deduction']).toDouble(),
       netSalary: _number(json['net_salary']).toDouble(),
+      photoUrl: photoUrl,
     );
   }
 

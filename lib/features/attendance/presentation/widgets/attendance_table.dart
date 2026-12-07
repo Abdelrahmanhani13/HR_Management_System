@@ -251,6 +251,7 @@ class _AttendanceTableState extends State<AttendanceTable> {
     showDetailSheet(
       context,
       title: row.employeeName,
+      imageUrl: row.employeePhotoUrl,
       subtitle: AppFormat.date(row.date),
       entries: [
         SheetEntry('الحالة', _StatusCell(row: row)),
@@ -317,7 +318,11 @@ class _AttendanceTableState extends State<AttendanceTable> {
           [
             Row(
               children: [
-                AvatarInitials(name: row.employeeName, size: 34),
+                AvatarInitials(
+                  name: row.employeeName,
+                  size: 34,
+                  imageUrl: row.employeePhotoUrl,
+                ),
                 const SizedBox(width: 10),
                 Flexible(
                   child: Text(

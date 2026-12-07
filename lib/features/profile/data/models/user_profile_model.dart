@@ -11,6 +11,7 @@ class UserProfileModel extends UserProfile {
     super.roleId,
     super.roleName,
     super.employee,
+    super.photoUrl,
   });
 
   /// The role and linked employee are mapped from the nested query response.
@@ -27,6 +28,7 @@ class UserProfileModel extends UserProfile {
       employee: employee is Map<String, dynamic>
           ? EmployeeModel.fromJson(employee)
           : null,
+      photoUrl: json['photo_url'] as String?,
     );
   }
 }

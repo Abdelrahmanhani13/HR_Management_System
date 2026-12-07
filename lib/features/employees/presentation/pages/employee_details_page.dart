@@ -27,7 +27,11 @@ class EmployeeDetailsPage extends StatelessWidget {
     label: 'صور',
     extensions: ['jpg', 'jpeg', 'png', 'webp'],
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
-    uniformTypeIdentifiers: ['public.jpeg', 'public.png', 'org.webmproject.webp'],
+    uniformTypeIdentifiers: [
+      'public.jpeg',
+      'public.png',
+      'org.webmproject.webp',
+    ],
   );
 
   static String? _contentType(String fileName) {
@@ -51,13 +55,19 @@ class EmployeeDetailsPage extends StatelessWidget {
     final contentType = _contentType(file.name);
     if (!context.mounted) return;
     if (contentType == null) {
-      await AppFeedback.error(context, message: 'اختر صورة بصيغة jpg أو png أو webp.');
+      await AppFeedback.error(
+        context,
+        message: 'اختر صورة بصيغة jpg أو png أو webp.',
+      );
       return;
     }
     final bytes = await file.readAsBytes();
     if (!context.mounted) return;
     if (bytes.length > _maxPhotoBytes) {
-      await AppFeedback.error(context, message: 'حجم الصورة يجب ألا يتجاوز 2 ميجابايت.');
+      await AppFeedback.error(
+        context,
+        message: 'حجم الصورة يجب ألا يتجاوز 2 ميجابايت.',
+      );
       return;
     }
     await cubit.uploadPhoto(bytes, contentType);
@@ -121,7 +131,9 @@ class EmployeeDetailsPage extends StatelessWidget {
             children: [
               StatusChip(
                 label: employee.isActive ? 'نشط' : 'غير نشط',
-                tone: employee.isActive ? StatusTone.success : StatusTone.neutral,
+                tone: employee.isActive
+                    ? StatusTone.success
+                    : StatusTone.neutral,
               ),
             ],
           ),
@@ -170,6 +182,72 @@ class _PersonalCard extends StatelessWidget {
   final bool busy;
   final VoidCallback onChangePhoto;
 
+  /// The avatar; tapping it opens the photo larger when there is one.
+  Widget _tappablePhoto(BuildContext context) {
+    final avatar = AvatarInitials(
+      name: employee.fullName,
+      size: 52,
+      imageUrl: employee.photoUrl,
+    );
+    final url = employee.photoUrl;
+    if (url == null || url.isEmpty) return avatar;
+    return Tooltip(
+      message: 'عرض الصورة',
+      child: InkResponse(
+        onTap: () => _showPhoto(context, url),
+        radius: 30,
+        child: avatar,
+      ),
+    );
+  }
+
+  void _showPhoto(BuildContext context, String url) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        final maxHeight = MediaQuery.sizeOf(dialogContext).height * 0.8;
+        return Dialog(
+          insetPadding: const EdgeInsets.all(AppSpacing.md),
+          clipBehavior: Clip.antiAlias,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: 720, maxHeight: maxHeight),
+            child: Stack(
+              children: [
+                InteractiveViewer(
+                  maxScale: 4,
+                  child: Image.network(
+                    url,
+                    width: double.infinity,
+                    fit: BoxFit.contain,
+                    loadingBuilder: (_, child, progress) => progress == null
+                        ? child
+                        : const SizedBox(
+                            height: 240,
+                            child: Center(child: CircularProgressIndicator()),
+                          ),
+                    errorBuilder: (_, _, _) => const SizedBox(
+                      height: 240,
+                      child: Center(child: Text('تعذر تحميل الصورة.')),
+                    ),
+                  ),
+                ),
+                PositionedDirectional(
+                  top: 8,
+                  end: 8,
+                  child: IconButton.filledTonal(
+                    tooltip: 'إغلاق',
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppCard(
@@ -178,18 +256,14 @@ class _PersonalCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              AvatarInitials(
-                name: employee.fullName,
-                size: 52,
-                imageUrl: employee.photoUrl,
-              ),
+              _tappablePhoto(context),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
                   employee.fullName,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               TextButton.icon(
@@ -201,7 +275,9 @@ class _PersonalCard extends StatelessWidget {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.photo_camera_outlined, size: 18),
-                label: Text(employee.photoUrl == null ? 'إضافة صورة' : 'تغيير الصورة'),
+                label: Text(
+                  employee.photoUrl == null ? 'إضافة صورة' : 'تغيير الصورة',
+                ),
               ),
             ],
           ),
@@ -234,10 +310,7 @@ class _EmploymentCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SectionTitle('بيانات العمل'),
-          InfoRow(
-            label: 'القسم',
-            value: employee.departmentName ?? 'غير متاح',
-          ),
+          InfoRow(label: 'القسم', value: employee.departmentName ?? 'غير متاح'),
           InfoRow(
             label: 'تاريخ العقد',
             value: AppFormat.date(employee.contractDate),
@@ -245,7 +318,8 @@ class _EmploymentCard extends StatelessWidget {
           InfoRow(label: 'الراتب', value: AppFormat.number(employee.salary)),
           InfoRow(
             label: 'ساعات العمل',
-            value: '${AppFormat.time(employee.checkInTime)} – '
+            value:
+                '${AppFormat.time(employee.checkInTime)} – '
                 '${AppFormat.time(employee.checkOutTime)}',
           ),
           InfoRow(

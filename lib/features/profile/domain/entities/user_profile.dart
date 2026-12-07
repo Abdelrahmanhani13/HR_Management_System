@@ -14,6 +14,7 @@ class UserProfile extends Equatable {
     this.roleId,
     this.roleName,
     this.employee,
+    this.photoUrl,
   });
 
   /// `profiles.id` (same as `auth.users.id`).
@@ -33,6 +34,9 @@ class UserProfile extends Equatable {
   /// Employee whose `profile_id` equals [id]. `null` when none is linked.
   final Employee? employee;
 
+  /// Temporary signed URL of `profiles.photo_path`, or null without a photo.
+  final String? photoUrl;
+
   bool get hasLinkedEmployee => employee != null;
 
   /// Best available display name: profile name, then employee name.
@@ -50,9 +54,10 @@ class UserProfile extends Equatable {
         createdAt: createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
         employee: employee,
+        photoUrl: photoUrl,
       );
 
   @override
   List<Object?> get props =>
-      [id, fullName, roleId, roleName, createdAt, updatedAt, employee];
+      [id, fullName, roleId, roleName, createdAt, updatedAt, employee, photoUrl];
 }

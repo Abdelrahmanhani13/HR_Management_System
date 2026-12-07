@@ -17,6 +17,7 @@ Future<void> showDetailSheet(
   required String title,
   required List<SheetEntry> entries,
   String? subtitle,
+  String? imageUrl,
   Widget? trailing,
   List<Widget> actions = const [],
 }) {
@@ -41,7 +42,7 @@ Future<void> showDetailSheet(
           children: [
             Row(
               children: [
-                AvatarInitials(name: title, size: 44),
+                AvatarInitials(name: title, size: 44, imageUrl: imageUrl),
                 const SizedBox(width: AppSpacing.sm + 4),
                 Expanded(
                   child: Column(

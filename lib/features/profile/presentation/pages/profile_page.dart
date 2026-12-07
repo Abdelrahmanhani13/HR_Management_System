@@ -153,7 +153,11 @@ class _ProfileHero extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Row(
         children: [
-          AvatarInitials(name: name, size: 76),
+          AvatarInitials(
+            name: name,
+            size: 76,
+            imageUrl: profile.photoUrl,
+          ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(

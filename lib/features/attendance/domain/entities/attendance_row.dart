@@ -28,10 +28,14 @@ class AttendanceRow extends Equatable {
     this.record,
     this.scheduledCheckIn,
     this.isPending = false,
+    this.employeePhotoUrl,
   });
 
   final String employeeId;
   final String employeeName;
+
+  /// Signed URL of the employee photo, when there is one.
+  final String? employeePhotoUrl;
   final DateTime date;
 
   /// `null` means there is no check-in yet (absent, or [isPending]).
@@ -69,7 +73,15 @@ class AttendanceRow extends Equatable {
 
   @override
   List<Object?> get props =>
-      [employeeId, employeeName, date, record, scheduledCheckIn, isPending];
+      [
+        employeeId,
+        employeeName,
+        employeePhotoUrl,
+        date,
+        record,
+        scheduledCheckIn,
+        isPending,
+      ];
 }
 
 class AttendanceRows {
@@ -104,6 +116,7 @@ class AttendanceRows {
       byDay.putIfAbsent(dateOnly(r.date), () => []).add(r);
     }
 
+    final photos = {for (final e in employees) e.id: e.photoUrl};
     final rows = <AttendanceRow>[];
     for (final day in _days(query).reversed) {
       final dayRecords = byDay[day] ?? const <AttendanceRecord>[];
@@ -112,6 +125,7 @@ class AttendanceRows {
           AttendanceRow(
             employeeId: r.employeeId,
             employeeName: r.employeeName ?? 'موظف غير معروف',
+            employeePhotoUrl: photos[r.employeeId],
             date: day,
             record: r,
           ),
@@ -143,6 +157,7 @@ class AttendanceRows {
           AttendanceRow(
             employeeId: e.id,
             employeeName: e.name,
+            employeePhotoUrl: e.photoUrl,
             date: day,
             scheduledCheckIn: start,
             isPending: pending,

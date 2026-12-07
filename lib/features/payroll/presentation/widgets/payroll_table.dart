@@ -67,6 +67,7 @@ class PayrollTable extends StatelessWidget {
     showDetailSheet(
       context,
       title: r.fullName,
+      imageUrl: r.photoUrl,
       subtitle: r.departmentName ?? 'بدون قسم',
       entries: [
         entry('الأساسي', r.baseSalary),
@@ -137,7 +138,11 @@ class PayrollTable extends StatelessWidget {
           [
             Row(
               children: [
-                AvatarInitials(name: r.fullName, size: 34),
+                AvatarInitials(
+                  name: r.fullName,
+                  size: 34,
+                  imageUrl: r.photoUrl,
+                ),
                 const SizedBox(width: 10),
                 Flexible(
                   child: Column(

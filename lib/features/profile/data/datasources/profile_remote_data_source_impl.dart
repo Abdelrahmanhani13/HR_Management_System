@@ -20,7 +20,8 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
 
       final profile = await _client
           .from('profiles')
-          .select('id, full_name, role_id, created_at, updated_at, roles(name)')
+          .select('id, full_name, role_id, photo_path, created_at, updated_at, '
+            'roles(name)')
           .eq('id', userId)
           .maybeSingle();
       if (profile == null) {
@@ -36,6 +37,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
           .maybeSingle();
 
       final json = <String, dynamic>{...profile, 'employee': employee};
+      json['photo_url'] = await _signedPhotoUrl(profile['photo_path']);
       final metadata = user.userMetadata ?? const <String, dynamic>{};
       final metadataName = metadata['full_name'] ?? metadata['name'];
       if (metadataName is String) json['full_name'] ??= metadataName;
@@ -50,6 +52,19 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
 
       return UserProfileModel.fromJson(json);
     });
+  }
+
+  /// Signed URL for the profile photo; a missing or unreadable photo just
+  /// means "no photo" and never fails the profile.
+  Future<String?> _signedPhotoUrl(Object? path) async {
+    if (path is! String || path.isEmpty) return null;
+    try {
+      return await _client.storage
+          .from('profile-photos')
+          .createSignedUrl(path, 3600);
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<String?> _roleNameFromAccess() async {

@@ -14,11 +14,15 @@ class PayrollReportRow extends Equatable {
     required this.absenceDeduction,
     required this.netSalary,
     this.departmentName,
+    this.photoUrl,
   });
 
   final String employeeId;
   final String fullName;
   final String? departmentName;
+
+  /// Signed URL of the employee photo, when there is one.
+  final String? photoUrl;
   final double baseSalary;
   final int presentDays;
   final int absentDays;
@@ -33,6 +37,7 @@ class PayrollReportRow extends Equatable {
   List<Object?> get props => [
     employeeId,
     fullName,
+    photoUrl,
     departmentName,
     baseSalary,
     presentDays,

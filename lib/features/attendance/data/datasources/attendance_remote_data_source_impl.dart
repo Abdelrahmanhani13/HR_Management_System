@@ -1,4 +1,5 @@
 import 'package:hr_management/core/error/supabase_error_mapper.dart';
+import 'package:hr_management/core/storage/employee_photo_signer.dart';
 import 'package:hr_management/core/utils/formatters.dart';
 import 'package:hr_management/features/attendance/data/datasources/attendance_remote_data_source.dart';
 import 'package:hr_management/features/attendance/data/models/attendance_import_model.dart';
@@ -43,10 +44,16 @@ class AttendanceRemoteDataSourceImpl implements AttendanceRemoteDataSource {
           .from('employees')
           .select(
             'id, full_name, is_active, contract_date, '
-            'check_in_time, check_out_time',
+            'check_in_time, check_out_time, photo_path',
           )
           .order('full_name');
-      return rows.map(EmployeeOptionModel.fromJson).toList();
+      final urls = await EmployeePhotoSigner(_client).signPaths(
+        rows.map((r) => r['photo_path'] as String?),
+      );
+      return [
+        for (final r in rows)
+          EmployeeOptionModel.fromJson(r, photoUrl: urls[r['photo_path']]),
+      ];
     });
   }
 

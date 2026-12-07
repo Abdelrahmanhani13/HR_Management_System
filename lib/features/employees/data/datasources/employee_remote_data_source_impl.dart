@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart';
 import 'package:hr_management/core/error/supabase_error_mapper.dart';
+import 'package:hr_management/core/storage/employee_photo_signer.dart';
 import 'package:hr_management/features/employees/data/datasources/employee_remote_data_source.dart';
 import 'package:hr_management/features/employees/data/models/department_model.dart';
 import 'package:hr_management/features/employees/data/models/employee_draft_mapper.dart';
@@ -19,32 +19,12 @@ class EmployeeRemoteDataSourceImpl implements EmployeeRemoteDataSource {
   /// `departments`.
   static const String _select = '*, departments(name)';
 
-  static const String _photoBucket = 'employee-photos';
-  static const int _photoUrlSeconds = 3600;
-
   /// Turns rows into models and adds a signed photo URL to those that have a
-  /// `photo_path`. One batch call for the whole list. A photo problem must
-  /// never break the employee list, so failures just mean "no photo".
+  /// `photo_path` (one batch call for the whole list).
   Future<List<EmployeeModel>> _toModels(List<Map<String, dynamic>> rows) async {
-    final paths = <String>{
-      for (final r in rows)
-        if (r['photo_path'] is String) r['photo_path'] as String,
-    }.toList();
-
-    final urls = <String, String>{};
-    if (paths.isNotEmpty) {
-      try {
-        final signed = await _client.storage
-            .from(_photoBucket)
-            .createSignedUrls(paths, _photoUrlSeconds);
-        // Same order as [paths].
-        for (var i = 0; i < signed.length && i < paths.length; i++) {
-          urls[paths[i]] = signed[i].signedUrl;
-        }
-      } catch (e) {
-        if (kDebugMode) debugPrint('[storage] signing photo urls failed: $e');
-      }
-    }
+    final urls = await EmployeePhotoSigner(_client).signPaths(
+      rows.map((r) => r['photo_path'] as String?),
+    );
     return [
       for (final r in rows)
         EmployeeModel.fromJson(r, photoUrl: urls[r['photo_path']]),
@@ -200,7 +180,7 @@ class EmployeeRemoteDataSourceImpl implements EmployeeRemoteDataSource {
     return runSupabase(
       () async {
         await _client.storage
-            .from(_photoBucket)
+            .from(EmployeePhotoSigner.bucket)
             .uploadBinary(
               path,
               bytes,

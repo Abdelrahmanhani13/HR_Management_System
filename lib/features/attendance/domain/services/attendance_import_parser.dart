@@ -136,14 +136,13 @@ abstract final class AttendanceImportParser {
           archive.files
               .map((f) => f.name)
               .where(
-                (n) => n.startsWith('xl/worksheets/sheet') && n.endsWith('.xml'),
+                (n) =>
+                    n.startsWith('xl/worksheets/sheet') && n.endsWith('.xml'),
               )
               .toList()
             ..sort();
       if (sheetNames.isEmpty) {
-        throw const AttendanceImportFileException(
-          'الملف لا يحتوي على أوراق.',
-        );
+        throw const AttendanceImportFileException('الملف لا يحتوي على أوراق.');
       }
       final sheetXml = read(
         sheetNames.contains('xl/worksheets/sheet1.xml')
@@ -239,20 +238,48 @@ abstract final class AttendanceImportParser {
   // ---------------------------------------------------------------- headers
 
   static final Set<String> _idAliases = _aliases([
-    'national_id', 'nationalid', 'national id', 'nid',
-    'الرقم القومي', 'رقم قومي', 'الرقم القومى', 'القومي',
+    'national_id',
+    'nationalid',
+    'national id',
+    'nid',
+    'الرقم القومي',
+    'رقم قومي',
+    'الرقم القومى',
+    'القومي',
   ]);
   static final Set<String> _dateAliases = _aliases([
-    'date', 'attendance_date', 'attendance date',
-    'التاريخ', 'تاريخ', 'اليوم',
+    'date',
+    'attendance_date',
+    'attendance date',
+    'التاريخ',
+    'تاريخ',
+    'اليوم',
   ]);
   static final Set<String> _checkInAliases = _aliases([
-    'check_in', 'checkin', 'check in', 'time in', 'in',
-    'وقت الحضور', 'الحضور', 'حضور', 'وقت الدخول', 'الدخول', 'دخول',
+    'check_in',
+    'checkin',
+    'check in',
+    'time in',
+    'in',
+    'وقت الحضور',
+    'الحضور',
+    'حضور',
+    'وقت الدخول',
+    'الدخول',
+    'دخول',
   ]);
   static final Set<String> _checkOutAliases = _aliases([
-    'check_out', 'checkout', 'check out', 'time out', 'out',
-    'وقت الانصراف', 'الانصراف', 'انصراف', 'وقت الخروج', 'الخروج', 'خروج',
+    'check_out',
+    'checkout',
+    'check out',
+    'time out',
+    'out',
+    'وقت الانصراف',
+    'الانصراف',
+    'انصراف',
+    'وقت الخروج',
+    'الخروج',
+    'خروج',
   ]);
 
   static Set<String> _aliases(List<String> raw) => raw.map(_norm).toSet();
@@ -399,7 +426,8 @@ abstract final class AttendanceImportParser {
   ) {
     final groups = <String, List<AttendanceImportRow>>{};
     for (final r in rows) {
-      final key = '${r.nationalId}|${r.date.year}-${r.date.month}-${r.date.day}';
+      final key =
+          '${r.nationalId}|${r.date.year}-${r.date.month}-${r.date.day}';
       groups.putIfAbsent(key, () => []).add(r);
     }
     final rejected = <int>{};
@@ -421,7 +449,10 @@ abstract final class AttendanceImportParser {
         );
       }
     }
-    return [for (final r in rows) if (!rejected.contains(r.fileRow)) r];
+    return [
+      for (final r in rows)
+        if (!rejected.contains(r.fileRow)) r,
+    ];
   }
 
   static Object? _at(List<Object?> row, int col) =>
@@ -470,7 +501,11 @@ abstract final class AttendanceImportParser {
     if (v is num) {
       // Excel serial date (a date cell that was not formatted as a date).
       if (v >= 36526 && v <= 73415) {
-        return DateTime(1899, 12, 30).add(Duration(days: v.floor()));
+        // Do the day arithmetic in UTC: a local DateTime(1899, ...) plus
+        // N * 24h drifts by the zone's historical offset (e.g. Africa/Cairo
+        // LMT +2:05) and lands on 23:54 of the PREVIOUS day.
+        final utc = DateTime.utc(1899, 12, 30).add(Duration(days: v.floor()));
+        return DateTime(utc.year, utc.month, utc.day);
       }
       return null;
     }
@@ -514,11 +549,7 @@ abstract final class AttendanceImportParser {
       if (v >= 1 && v == v.floorToDouble()) return null;
       final fraction = v - v.floorToDouble();
       final seconds = (fraction * 86400).round() % 86400;
-      return ClockTime(
-        seconds ~/ 3600,
-        (seconds % 3600) ~/ 60,
-        seconds % 60,
-      );
+      return ClockTime(seconds ~/ 3600, (seconds % 3600) ~/ 60, seconds % 60);
     }
     if (v is! String) return null;
 

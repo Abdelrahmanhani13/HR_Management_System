@@ -1,3 +1,4 @@
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hr_management/core/router/app_routes.dart';
@@ -6,6 +7,7 @@ import 'package:hr_management/core/theme/app_spacing.dart';
 import 'package:hr_management/core/utils/formatters.dart';
 import 'package:hr_management/core/utils/view_status.dart';
 import 'package:hr_management/core/widgets/app_card.dart';
+import 'package:hr_management/core/widgets/app_feedback_dialog.dart';
 import 'package:hr_management/core/widgets/avatar_initials.dart';
 import 'package:hr_management/core/widgets/content_frame.dart';
 import 'package:hr_management/core/widgets/info_row.dart';
@@ -20,9 +22,55 @@ class EmployeeDetailsPage extends StatelessWidget {
 
   final String employeeId;
 
+  static const int _maxPhotoBytes = 2 * 1024 * 1024;
+  static const XTypeGroup _photoTypes = XTypeGroup(
+    label: 'صور',
+    extensions: ['jpg', 'jpeg', 'png', 'webp'],
+    mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+    uniformTypeIdentifiers: ['public.jpeg', 'public.png', 'org.webmproject.webp'],
+  );
+
+  static String? _contentType(String fileName) {
+    final dot = fileName.lastIndexOf('.');
+    switch (dot < 0 ? '' : fileName.substring(dot + 1).toLowerCase()) {
+      case 'jpg':
+      case 'jpeg':
+        return 'image/jpeg';
+      case 'png':
+        return 'image/png';
+      case 'webp':
+        return 'image/webp';
+    }
+    return null;
+  }
+
+  Future<void> _pickPhoto(BuildContext context) async {
+    final cubit = context.read<EmployeeDetailsCubit>();
+    final file = await openFile(acceptedTypeGroups: const [_photoTypes]);
+    if (file == null) return;
+    final contentType = _contentType(file.name);
+    if (!context.mounted) return;
+    if (contentType == null) {
+      await AppFeedback.error(context, message: 'اختر صورة بصيغة jpg أو png أو webp.');
+      return;
+    }
+    final bytes = await file.readAsBytes();
+    if (!context.mounted) return;
+    if (bytes.length > _maxPhotoBytes) {
+      await AppFeedback.error(context, message: 'حجم الصورة يجب ألا يتجاوز 2 ميجابايت.');
+      return;
+    }
+    await cubit.uploadPhoto(bytes, contentType);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<EmployeeDetailsCubit, EmployeeDetailsState>(
+    return BlocConsumer<EmployeeDetailsCubit, EmployeeDetailsState>(
+      listenWhen: (p, c) =>
+          c.actionStatus == SubmissionStatus.failure &&
+          p.actionStatus != SubmissionStatus.failure,
+      listener: (context, state) =>
+          AppFeedback.error(context, failure: state.actionFailure),
       builder: (context, state) {
         final employee = state.employee;
         return ContentFrame(
@@ -80,7 +128,11 @@ class EmployeeDetailsPage extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           LayoutBuilder(
             builder: (context, constraints) {
-              final personal = _PersonalCard(employee: employee);
+              final personal = _PersonalCard(
+                employee: employee,
+                busy: state.actionStatus == SubmissionStatus.submitting,
+                onChangePhoto: () => _pickPhoto(context),
+              );
               final employment = _EmploymentCard(employee: employee);
               if (constraints.maxWidth >= 760) {
                 return Row(
@@ -108,9 +160,15 @@ class EmployeeDetailsPage extends StatelessWidget {
 }
 
 class _PersonalCard extends StatelessWidget {
-  const _PersonalCard({required this.employee});
+  const _PersonalCard({
+    required this.employee,
+    required this.busy,
+    required this.onChangePhoto,
+  });
 
   final Employee employee;
+  final bool busy;
+  final VoidCallback onChangePhoto;
 
   @override
   Widget build(BuildContext context) {
@@ -120,7 +178,11 @@ class _PersonalCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              AvatarInitials(name: employee.fullName, size: 52),
+              AvatarInitials(
+                name: employee.fullName,
+                size: 52,
+                imageUrl: employee.photoUrl,
+              ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
@@ -129,6 +191,17 @@ class _PersonalCard extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                 ),
+              ),
+              TextButton.icon(
+                onPressed: busy ? null : onChangePhoto,
+                icon: busy
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.photo_camera_outlined, size: 18),
+                label: Text(employee.photoUrl == null ? 'إضافة صورة' : 'تغيير الصورة'),
               ),
             ],
           ),

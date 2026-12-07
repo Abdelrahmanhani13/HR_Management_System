@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:fpdart/fpdart.dart';
 import 'package:hr_management/core/error/failures.dart';
 import 'package:hr_management/features/employees/domain/entities/department.dart';
@@ -24,4 +26,10 @@ abstract class EmployeeRepository {
     String id, {
     required bool isActive,
   });
+
+  Future<Either<Failure, Employee>> uploadEmployeePhoto(
+    String id,
+    Uint8List bytes,
+    String contentType,
+  );
 }

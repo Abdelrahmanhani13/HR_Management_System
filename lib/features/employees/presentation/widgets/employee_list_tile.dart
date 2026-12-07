@@ -24,7 +24,10 @@ class EmployeeListTile extends StatelessWidget {
       onTap: onTap,
       child: Row(
         children: [
-          AvatarInitials(name: employee.fullName),
+          AvatarInitials(
+            name: employee.fullName,
+            imageUrl: employee.photoUrl,
+          ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(

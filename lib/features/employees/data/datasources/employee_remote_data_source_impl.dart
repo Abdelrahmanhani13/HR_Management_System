@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
 import 'package:hr_management/core/error/supabase_error_mapper.dart';
 import 'package:hr_management/features/employees/data/datasources/employee_remote_data_source.dart';
 import 'package:hr_management/features/employees/data/models/department_model.dart';
@@ -15,6 +18,41 @@ class EmployeeRemoteDataSourceImpl implements EmployeeRemoteDataSource {
   /// Matches `EmployeeModel.fromJson`: the department comes back nested under
   /// `departments`.
   static const String _select = '*, departments(name)';
+
+  static const String _photoBucket = 'employee-photos';
+  static const int _photoUrlSeconds = 3600;
+
+  /// Turns rows into models and adds a signed photo URL to those that have a
+  /// `photo_path`. One batch call for the whole list. A photo problem must
+  /// never break the employee list, so failures just mean "no photo".
+  Future<List<EmployeeModel>> _toModels(List<Map<String, dynamic>> rows) async {
+    final paths = <String>{
+      for (final r in rows)
+        if (r['photo_path'] is String) r['photo_path'] as String,
+    }.toList();
+
+    final urls = <String, String>{};
+    if (paths.isNotEmpty) {
+      try {
+        final signed = await _client.storage
+            .from(_photoBucket)
+            .createSignedUrls(paths, _photoUrlSeconds);
+        // Same order as [paths].
+        for (var i = 0; i < signed.length && i < paths.length; i++) {
+          urls[paths[i]] = signed[i].signedUrl;
+        }
+      } catch (e) {
+        if (kDebugMode) debugPrint('[storage] signing photo urls failed: $e');
+      }
+    }
+    return [
+      for (final r in rows)
+        EmployeeModel.fromJson(r, photoUrl: urls[r['photo_path']]),
+    ];
+  }
+
+  Future<EmployeeModel> _toModel(Map<String, dynamic> row) async =>
+      (await _toModels([row])).first;
 
   static const Map<String, String> _uniqueFields = {
     'phone': 'رقم التليفون مسجل لموظف آخر.',
@@ -70,7 +108,7 @@ class EmployeeRemoteDataSourceImpl implements EmployeeRemoteDataSource {
       }
 
       final rows = await request.order('full_name');
-      return rows.map(EmployeeModel.fromJson).toList();
+      return _toModels(rows);
     });
   }
 
@@ -83,7 +121,7 @@ class EmployeeRemoteDataSourceImpl implements EmployeeRemoteDataSource {
             .select(_select)
             .eq('id', id)
             .single();
-        return EmployeeModel.fromJson(row);
+        return _toModel(row);
       },
       singleRowMessage: 'الموظف غير موجود أو ليس لديك صلاحية عرضه.',
     );
@@ -106,7 +144,7 @@ class EmployeeRemoteDataSourceImpl implements EmployeeRemoteDataSource {
             .insert(draft.toJson())
             .select(_select)
             .single();
-        return EmployeeModel.fromJson(row);
+        return _toModel(row);
       },
       uniqueFields: _uniqueFields,
       checkFields: _checkFields,
@@ -124,7 +162,7 @@ class EmployeeRemoteDataSourceImpl implements EmployeeRemoteDataSource {
             .eq('id', id)
             .select(_select)
             .single();
-        return EmployeeModel.fromJson(row);
+        return _toModel(row);
       },
       uniqueFields: _uniqueFields,
       checkFields: _checkFields,
@@ -144,9 +182,39 @@ class EmployeeRemoteDataSourceImpl implements EmployeeRemoteDataSource {
             .eq('id', id)
             .select(_select)
             .single();
-        return EmployeeModel.fromJson(row);
+        return _toModel(row);
       },
       singleRowMessage: 'الموظف غير موجود أو ليس لديك صلاحية تغيير حالته.',
+    );
+  }
+
+  @override
+  Future<EmployeeModel> uploadEmployeePhoto(
+    String id,
+    Uint8List bytes,
+    String contentType,
+  ) {
+    // One fixed path per employee: uploading again replaces the old photo, so
+    // nothing is left behind in the bucket.
+    final path = '$id/avatar';
+    return runSupabase(
+      () async {
+        await _client.storage
+            .from(_photoBucket)
+            .uploadBinary(
+              path,
+              bytes,
+              fileOptions: FileOptions(contentType: contentType, upsert: true),
+            );
+        final row = await _client
+            .from('employees')
+            .update({'photo_path': path})
+            .eq('id', id)
+            .select(_select)
+            .single();
+        return _toModel(row);
+      },
+      singleRowMessage: 'الموظف غير موجود أو ليس لديك صلاحية تعديله.',
     );
   }
 }

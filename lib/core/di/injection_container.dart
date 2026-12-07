@@ -135,6 +135,7 @@ void configureDependencies() {
     ..registerLazySingleton(() => CreateEmployee(sl<EmployeeRepository>()))
     ..registerLazySingleton(() => UpdateEmployee(sl<EmployeeRepository>()))
     ..registerLazySingleton(() => SetEmployeeActive(sl<EmployeeRepository>()))
+    ..registerLazySingleton(() => UploadEmployeePhoto(sl<EmployeeRepository>()))
     ..registerFactory(
       () => EmployeesCubit(
         getEmployees: sl<GetEmployees>(),
@@ -146,6 +147,7 @@ void configureDependencies() {
       () => EmployeeDetailsCubit(
         getEmployeeById: sl<GetEmployeeById>(),
         setEmployeeActive: sl<SetEmployeeActive>(),
+        uploadEmployeePhoto: sl<UploadEmployeePhoto>(),
       ),
     )
     ..registerFactory(

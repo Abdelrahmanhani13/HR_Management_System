@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:hr_management/features/employees/data/models/department_model.dart';
 import 'package:hr_management/features/employees/data/models/employee_model.dart';
 import 'package:hr_management/features/employees/domain/entities/employee_draft.dart';
@@ -17,4 +19,12 @@ abstract class EmployeeRemoteDataSource {
   Future<EmployeeModel> updateEmployee(String id, EmployeeDraft draft);
 
   Future<EmployeeModel> setEmployeeActive(String id, {required bool isActive});
+
+  /// Stores the photo in the `employee-photos` bucket (replacing any previous
+  /// one) and returns the updated employee.
+  Future<EmployeeModel> uploadEmployeePhoto(
+    String id,
+    Uint8List bytes,
+    String contentType,
+  );
 }

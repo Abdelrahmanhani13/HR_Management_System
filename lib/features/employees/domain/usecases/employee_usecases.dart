@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:equatable/equatable.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:hr_management/core/error/failures.dart';
@@ -87,4 +89,34 @@ class SetEmployeeActive
   @override
   Future<Either<Failure, Employee>> call(SetEmployeeActiveParams params) =>
       _repository.setEmployeeActive(params.id, isActive: params.isActive);
+}
+
+class UploadEmployeePhotoParams extends Equatable {
+  const UploadEmployeePhotoParams({
+    required this.id,
+    required this.bytes,
+    required this.contentType,
+  });
+
+  final String id;
+  final Uint8List bytes;
+  final String contentType;
+
+  @override
+  List<Object?> get props => [id, bytes, contentType];
+}
+
+class UploadEmployeePhoto
+    implements UseCase<Employee, UploadEmployeePhotoParams> {
+  const UploadEmployeePhoto(this._repository);
+
+  final EmployeeRepository _repository;
+
+  @override
+  Future<Either<Failure, Employee>> call(UploadEmployeePhotoParams params) =>
+      _repository.uploadEmployeePhoto(
+        params.id,
+        params.bytes,
+        params.contentType,
+      );
 }

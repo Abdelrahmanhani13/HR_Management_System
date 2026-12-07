@@ -6,10 +6,18 @@ import 'package:hr_management/core/utils/formatters.dart';
 /// same person always gets the same colour. Every pair is dark enough for
 /// white text to stay readable.
 class AvatarInitials extends StatelessWidget {
-  const AvatarInitials({required this.name, super.key, this.size = 44});
+  const AvatarInitials({
+    required this.name,
+    super.key,
+    this.size = 44,
+    this.imageUrl,
+  });
 
   final String name;
   final double size;
+
+  /// Employee photo. When null, empty or it fails to load, the initials show.
+  final String? imageUrl;
 
   static const List<List<Color>> _palettes = [
     [AppColors.navy, AppColors.primary],
@@ -28,6 +36,22 @@ class AvatarInitials extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final url = imageUrl;
+    if (url == null || url.isEmpty) return _initials();
+    return ClipOval(
+      child: Image.network(
+        url,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _initials(),
+        loadingBuilder: (_, child, progress) =>
+            progress == null ? child : _initials(),
+      ),
+    );
+  }
+
+  Widget _initials() {
     return Container(
       width: size,
       height: size,

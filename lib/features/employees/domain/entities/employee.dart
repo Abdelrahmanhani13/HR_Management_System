@@ -24,6 +24,7 @@ class Employee extends Equatable {
     required this.updatedAt,
     this.departmentName,
     this.profileId,
+    this.photoUrl,
   });
 
   final String id;
@@ -48,6 +49,10 @@ class Employee extends Equatable {
 
   /// Linked login account (`employees.profile_id`), if any.
   final String? profileId;
+
+  /// Temporary signed URL of the employee photo (`employees.photo_path`),
+  /// or null when the employee has no photo.
+  final String? photoUrl;
 
   final bool isActive;
   final DateTime createdAt;
@@ -87,6 +92,7 @@ class Employee extends Equatable {
     departmentId,
     departmentName,
     profileId,
+    photoUrl,
     isActive,
     createdAt,
     updatedAt,

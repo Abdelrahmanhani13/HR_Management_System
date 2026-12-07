@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:fpdart/fpdart.dart';
 import 'package:hr_management/core/error/failures.dart';
 import 'package:hr_management/core/error/guard.dart';
@@ -44,4 +46,13 @@ class EmployeeRepositoryImpl implements EmployeeRepository {
       guardCall<Employee>(
         () => _remote.setEmployeeActive(id, isActive: isActive),
       );
+
+  @override
+  Future<Either<Failure, Employee>> uploadEmployeePhoto(
+    String id,
+    Uint8List bytes,
+    String contentType,
+  ) => guardCall<Employee>(
+    () => _remote.uploadEmployeePhoto(id, bytes, contentType),
+  );
 }

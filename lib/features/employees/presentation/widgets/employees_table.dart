@@ -52,7 +52,11 @@ class EmployeesTable extends StatelessWidget {
                 [
                   Row(
                     children: [
-                      AvatarInitials(name: e.fullName, size: 34),
+                      AvatarInitials(
+                        name: e.fullName,
+                        size: 34,
+                        imageUrl: e.photoUrl,
+                      ),
                       const SizedBox(width: 10),
                       Flexible(
                         child: Text(
@@ -103,7 +107,11 @@ class EmployeesTable extends StatelessWidget {
           [
             Row(
               children: [
-                AvatarInitials(name: e.fullName, size: 34),
+                AvatarInitials(
+                        name: e.fullName,
+                        size: 34,
+                        imageUrl: e.photoUrl,
+                      ),
                 const SizedBox(width: 10),
                 Flexible(
                   child: Text(

@@ -24,12 +24,16 @@ class EmployeeModel extends Employee {
     required super.updatedAt,
     super.departmentName,
     super.profileId,
+    super.photoUrl,
   });
 
   /// TODO(supabase): confirm the select shape once queries exist. The joined
   /// department is expected as a nested object under `departments`
   /// (`{ "name": "..." }`); adjust the key if the query aliases it.
-  factory EmployeeModel.fromJson(Map<String, dynamic> json) {
+  factory EmployeeModel.fromJson(
+    Map<String, dynamic> json, {
+    String? photoUrl,
+  }) {
     final department = json['departments'];
     return EmployeeModel(
       id: json['id'] as String,
@@ -50,6 +54,7 @@ class EmployeeModel extends Employee {
           ? department['name'] as String?
           : null,
       profileId: json['profile_id'] as String?,
+      photoUrl: photoUrl,
       isActive: json['is_active'] as bool,
       createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
       updatedAt: DateTime.parse(json['updated_at'] as String).toLocal(),

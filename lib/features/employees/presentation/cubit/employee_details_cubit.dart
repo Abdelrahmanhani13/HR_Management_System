@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hr_management/core/error/failures.dart';
@@ -50,12 +52,15 @@ class EmployeeDetailsCubit extends Cubit<EmployeeDetailsState> {
   EmployeeDetailsCubit({
     required GetEmployeeById getEmployeeById,
     required SetEmployeeActive setEmployeeActive,
+    required UploadEmployeePhoto uploadEmployeePhoto,
   })  : _getEmployeeById = getEmployeeById,
         _setEmployeeActive = setEmployeeActive,
+        _uploadEmployeePhoto = uploadEmployeePhoto,
         super(const EmployeeDetailsState());
 
   final GetEmployeeById _getEmployeeById;
   final SetEmployeeActive _setEmployeeActive;
+  final UploadEmployeePhoto _uploadEmployeePhoto;
 
   String? _employeeId;
 
@@ -96,6 +101,35 @@ class EmployeeDetailsCubit extends Cubit<EmployeeDetailsState> {
     );
     final result = await _setEmployeeActive(
       SetEmployeeActiveParams(id: id, isActive: isActive),
+    );
+    if (isClosed) return;
+    result.fold(
+      (failure) => emit(
+        state.copyWith(
+          actionStatus: SubmissionStatus.failure,
+          actionFailure: failure,
+        ),
+      ),
+      (employee) => emit(
+        state.copyWith(
+          actionStatus: SubmissionStatus.success,
+          employee: employee,
+        ),
+      ),
+    );
+  }
+
+  Future<void> uploadPhoto(Uint8List bytes, String contentType) async {
+    final id = _employeeId;
+    if (id == null || state.actionStatus == SubmissionStatus.submitting) return;
+    emit(
+      state.copyWith(
+        actionStatus: SubmissionStatus.submitting,
+        clearActionFailure: true,
+      ),
+    );
+    final result = await _uploadEmployeePhoto(
+      UploadEmployeePhotoParams(id: id, bytes: bytes, contentType: contentType),
     );
     if (isClosed) return;
     result.fold(

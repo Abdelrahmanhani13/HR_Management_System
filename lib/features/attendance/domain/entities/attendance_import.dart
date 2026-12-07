@@ -64,15 +64,19 @@ class AttendanceImportResult extends Equatable {
   const AttendanceImportResult({
     required this.total,
     required this.inserted,
+    this.updated = 0,
     required this.failed,
     required this.issues,
   });
 
   final int total;
   final int inserted;
+
+  /// Existing records that were overwritten (employee + date matched).
+  final int updated;
   final int failed;
   final List<AttendanceImportIssue> issues;
 
   @override
-  List<Object?> get props => [total, inserted, failed, issues];
+  List<Object?> get props => [total, inserted, updated, failed, issues];
 }

@@ -41,7 +41,11 @@ class AttendanceImportDialog extends StatelessWidget {
   static ImportedRange? _importedRange(AttendanceImportState state) {
     final preview = state.preview;
     final result = state.result;
-    if (preview == null || result == null || result.inserted == 0) return null;
+    if (preview == null ||
+        result == null ||
+        result.inserted + result.updated == 0) {
+      return null;
+    }
     final failed = {for (final i in result.issues) i.fileRow};
     DateTime? from;
     DateTime? to;
@@ -173,7 +177,7 @@ class _PickStep extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
-          'لن يُستبدل أي سجل موجود، والصفوف المكررة تظهر كأخطاء.',
+          'الصفوف المكررة داخل الملف (نفس الموظف ونفس اليوم) تظهر كأخطاء ولا تُستورد.',
           style: textTheme.bodySmall?.copyWith(color: muted),
         ),
         const SizedBox(height: AppSpacing.lg),
@@ -281,7 +285,16 @@ class _DoneStep extends StatelessWidget {
           runSpacing: 8,
           children: [
             StatusChip(
-              label: 'تم استيراد ${AppFormat.number(result.inserted)}',
+              label: 'تمت إضافة ${AppFormat.number(result.inserted)}',
+              tone: StatusTone.success,
+            ),
+            if (result.updated > 0)
+              StatusChip(
+                label: 'تم تحديث ${AppFormat.number(result.updated)}',
+                tone: StatusTone.success,
+              ),
+            StatusChip(
+              label: 'الإجمالي ${AppFormat.number(result.total)}',
               tone: StatusTone.success,
             ),
             if (result.failed > 0)

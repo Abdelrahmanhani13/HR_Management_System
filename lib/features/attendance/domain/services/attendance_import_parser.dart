@@ -309,7 +309,6 @@ abstract final class AttendanceImportParser {
 
     final rows = <AttendanceImportRow>[];
     final issues = <AttendanceImportIssue>[];
-    final seen = <String>{};
     var total = 0;
 
     for (var i = headerIndex + 1; i < table.length; i++) {
@@ -357,11 +356,6 @@ abstract final class AttendanceImportParser {
         }
       }
 
-      if (!seen.add('$nationalId|${date.year}-${date.month}-${date.day}')) {
-        issues.add(issue('مكرر داخل الملف (نفس الموظف ونفس اليوم).'));
-        continue;
-      }
-
       rows.add(
         AttendanceImportRow(
           fileRow: fileRow,
@@ -372,6 +366,9 @@ abstract final class AttendanceImportParser {
         ),
       );
     }
+
+    final unique = _rejectDuplicates(rows, issues);
+    issues.sort((a, b) => a.fileRow.compareTo(b.fileRow));
 
     if (total == 0) {
       throw const AttendanceImportFileException(
@@ -387,9 +384,44 @@ abstract final class AttendanceImportParser {
     return AttendanceImportPreview(
       fileName: fileName,
       totalRows: total,
-      rows: rows,
+      rows: unique,
       issues: issues,
     );
+  }
+
+  /// The same employee on the same day more than once is ambiguous, so every
+  /// one of those rows is rejected (none is silently preferred) and each
+  /// issue names the other rows involved. Existing database records are not
+  /// a problem: the server updates them.
+  static List<AttendanceImportRow> _rejectDuplicates(
+    List<AttendanceImportRow> rows,
+    List<AttendanceImportIssue> issues,
+  ) {
+    final groups = <String, List<AttendanceImportRow>>{};
+    for (final r in rows) {
+      final key = '${r.nationalId}|${r.date.year}-${r.date.month}-${r.date.day}';
+      groups.putIfAbsent(key, () => []).add(r);
+    }
+    final rejected = <int>{};
+    for (final group in groups.values) {
+      if (group.length < 2) continue;
+      for (final r in group) {
+        final others = group
+            .where((o) => o.fileRow != r.fileRow)
+            .map((o) => o.fileRow)
+            .join('، ');
+        rejected.add(r.fileRow);
+        issues.add(
+          AttendanceImportIssue(
+            fileRow: r.fileRow,
+            nationalId: r.nationalId,
+            message:
+                'مكرر داخل الملف (نفس الموظف ونفس اليوم) مع الصفوف: $others.',
+          ),
+        );
+      }
+    }
+    return [for (final r in rows) if (!rejected.contains(r.fileRow)) r];
   }
 
   static Object? _at(List<Object?> row, int col) =>
@@ -445,6 +477,10 @@ abstract final class AttendanceImportParser {
     if (v is! String) return null;
 
     final s = _westernDigits(v).trim();
+    // A date cell exported as plain digits (e.g. "46363").
+    if (RegExp(r'^\d{5}(\.\d+)?$').hasMatch(s)) {
+      return _parseDate(double.parse(s));
+    }
     final yearFirst = RegExp(
       r'^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T].*)?$',
     ).firstMatch(s);
@@ -486,14 +522,23 @@ abstract final class AttendanceImportParser {
     }
     if (v is! String) return null;
 
-    final s = _westernDigits(v).trim().toLowerCase();
-    final m = RegExp(r'^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(.*)$').firstMatch(s);
+    final s = _westernDigits(v)
+        .trim()
+        .toLowerCase()
+        .replaceFirst(RegExp(r'^\d{1,4}[-/]\d{1,2}[-/]\d{1,4}[ t]+'), '')
+        .replaceAll('.', ':')
+        .replaceAllMapped(RegExp(r'([ap]):m:?'), (g) => '${g[1]}m');
+    final m = RegExp(
+      r'^(\d{1,2})(?::(\d{2}))?(?::(\d{2}))?\s*(.*)$',
+    ).firstMatch(s);
     if (m == null) return null;
 
     var hour = int.parse(m.group(1)!);
-    final minute = int.parse(m.group(2)!);
+    final minute = m.group(2) == null ? 0 : int.parse(m.group(2)!);
     final second = m.group(3) == null ? 0 : int.parse(m.group(3)!);
     final suffix = m.group(4)!.trim();
+    // "8" alone is ambiguous; an hour without minutes needs AM/PM.
+    if (m.group(2) == null && suffix.isEmpty) return null;
 
     if (suffix.isNotEmpty) {
       final isPm = suffix.startsWith('p') || suffix.startsWith('م');

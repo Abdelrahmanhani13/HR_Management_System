@@ -1,7 +1,7 @@
 import 'package:hr_management/features/attendance/domain/entities/attendance_import.dart';
 
 /// Response of the `import_attendance` function:
-/// `{ total, inserted, failed, errors: [{ row, national_id, code, reason }] }`.
+/// `{ total, inserted, updated, failed, errors: [{ row, national_id, code, reason }] }`.
 ///
 /// `row` is the 1-based position in the array that was sent. Only valid rows
 /// are sent, so it is translated back to the row number in the user's file.
@@ -9,6 +9,7 @@ class AttendanceImportResultModel extends AttendanceImportResult {
   const AttendanceImportResultModel({
     required super.total,
     required super.inserted,
+    super.updated,
     required super.failed,
     required super.issues,
   });
@@ -26,6 +27,7 @@ class AttendanceImportResultModel extends AttendanceImportResult {
     return AttendanceImportResultModel(
       total: (json['total'] as num?)?.toInt() ?? sent.length,
       inserted: (json['inserted'] as num?)?.toInt() ?? 0,
+      updated: (json['updated'] as num?)?.toInt() ?? 0,
       failed: (json['failed'] as num?)?.toInt() ?? issues.length,
       issues: issues,
     );
@@ -63,6 +65,10 @@ class AttendanceImportResultModel extends AttendanceImportResult {
         return 'يوجد سجل حضور لهذا الموظف في هذا اليوم بالفعل.';
       case 'CHECKOUT_BEFORE_CHECKIN':
         return 'وقت الانصراف يجب أن يكون بعد وقت الحضور.';
+      case 'UPDATE_NOT_ALLOWED':
+        return 'السجل موجود بالفعل وليس لديك صلاحية تعديله.';
+      case 'DUPLICATE_IN_FILE':
+        return 'مكرر داخل الملف (نفس الموظف ونفس اليوم).';
       case 'MISSING_VALUE':
         return 'قيمة مطلوبة ناقصة (التاريخ أو وقت الحضور).';
       case 'INVALID_FORMAT':
